@@ -1,0 +1,175 @@
+.main {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: var(--s-5) var(--s-4) var(--s-8);
+  display: grid;
+  gap: var(--s-7);
+}
+
+.today {
+  display: grid;
+  gap: var(--s-5);
+  align-items: center;
+}
+
+.lead {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.date {
+  margin: 0;
+  font-weight: 300;
+  text-wrap: balance;
+  font-size: clamp(2.1rem, 1.5rem + 3vw, 3.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.lastTime {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+
+.orbit {
+  margin-inline: calc(var(--s-2) * -1);
+}
+
+.columns {
+  display: grid;
+  gap: var(--s-7);
+}
+
+.h2 {
+  margin: 0 0 var(--s-4);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--ink-3);
+  max-width: 60ch;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+}
+
+.capture {
+  padding: var(--s-5) var(--s-4);
+  margin-inline: calc(var(--s-4) * -1);
+  background: var(--void-raised);
+  border-block: 1px solid var(--line);
+}
+
+.past {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-6);
+  scroll-margin-top: var(--s-5);
+}
+
+.days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.day {
+  border-top: 1px solid var(--line);
+}
+
+.day:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.daySummary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "name hues"
+    "dir dir";
+  gap: var(--s-1) var(--s-3);
+  align-items: center;
+  padding: var(--s-4) 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.daySummary::-webkit-details-marker {
+  display: none;
+}
+
+.daySummary:hover .dayDirection {
+  color: var(--ink);
+}
+
+.dayName {
+  grid-area: name;
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.dayDirection {
+  grid-area: dir;
+  color: var(--ink-2);
+  transition: color 160ms var(--ease-out);
+}
+
+.dayHues {
+  grid-area: hues;
+  justify-self: end;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.day details[open] > .daySummary .dayDirection {
+  color: var(--ink);
+}
+
+.day details > ul,
+.day details > p {
+  padding-bottom: var(--s-4);
+}
+
+@media (min-width: 900px) {
+  .main {
+    padding: var(--s-6) var(--s-6) var(--s-8);
+    gap: var(--s-8);
+  }
+
+  .today {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-7);
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: var(--s-7);
+  }
+
+  .capture {
+    margin-inline: 0;
+    padding: var(--s-5);
+    border: 1px solid var(--line);
+    position: sticky;
+    top: var(--s-5);
+  }
+
+  .daySummary {
+    grid-template-columns: 9rem 1fr auto;
+    grid-template-areas: "name dir hues";
+  }
+}
