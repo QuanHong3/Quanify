@@ -148,6 +148,29 @@ export async function moveFolder(_prev: FormState, formData: FormData): Promise<
   redirect(destination);
 }
 
+/** Move a file: `to` is "theme:<id>" (the theme's top level) or "folder:<id>". */
+export async function moveDocTo(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
+  const docId = id.safeParse(formData.get("id"));
+  const target = parseRef(formData.get("to"));
+  if (!docId.success) return fail("That file couldn't be found.");
+  if (!target || target.kind === "doc") return fail("Choose where the file should go.");
+  const repo = getRepository();
+  try {
+    if (target.kind === "theme") {
+      await repo.moveDoc(docId.data, { themeId: target.id, folderId: null });
+    } else {
+      const folder = (await loadLibrary(repo)).folders.find((f) => f.id === target.id);
+      if (!folder) return fail("That folder couldn't be found.");
+      await repo.moveDoc(docId.data, { themeId: folder.themeId, folderId: folder.id });
+    }
+  } catch {
+    return fail("The file couldn't be moved. Try again.");
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, error: null, stamp: Date.now() };
+}
+
 /** Draw a connection between two things in the Library. */
 export async function connect(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };

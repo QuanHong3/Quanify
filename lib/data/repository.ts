@@ -94,6 +94,8 @@ export interface Repository {
   getDoc(id: string): Promise<Doc | null>;
   createDoc(input: NewDoc): Promise<Doc>;
   updateDoc(id: string, patch: DocPatch): Promise<Doc>;
+  /** Move a file to the top of a theme (folderId null) or into a folder of that theme. */
+  moveDoc(id: string, to: { themeId: string; folderId: string | null }): Promise<Doc>;
   deleteDoc(id: string): Promise<void>;
   /** Files the owner chose to show in the public Gallery, newest first, with their theme's name. */
   listSharedDocs(): Promise<SharedDoc[]>;

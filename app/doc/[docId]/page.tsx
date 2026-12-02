@@ -7,7 +7,8 @@ import { wordCount } from "@/lib/domain/words";
 import { DocEditor } from "@/components/DocEditor";
 import { getRepository } from "@/lib/data";
 import { Connections } from "@/components/map/Connections";
-import { loadLibrary } from "@/lib/library/everything";
+import { allPlaces, loadLibrary } from "@/lib/library/everything";
+import { MoveDocForm, type Choice } from "@/components/map/PlaceForms";
 import { clockTime, shortDate, themeColor } from "@/lib/domain/format";
 import { dayKeyFor } from "@/lib/domain/day";
 import styles from "./doc.module.css";
@@ -49,6 +50,18 @@ export default async function DocPage({ params }: Params) {
     cur = cur.parentId ? byId.get(cur.parentId) : undefined;
   }
   const updated = new Date(doc.updatedAt);
+
+  // Where the file can move: the top of any theme, or any folder except where it is now.
+  const lib = await loadLibrary(repo);
+  const moveChoices: Choice[] = owner
+    ? allPlaces(lib).flatMap((p) => {
+        if (p.ref.kind === "doc") return [];
+        const here = p.ref.kind === "theme" ? !doc.folderId && p.ref.id === doc.themeId : p.ref.id === doc.folderId;
+        if (here) return [];
+        const path = [...p.where.split(" / ").slice(1), p.name].join(" / ");
+        return [{ value: p.key, label: p.ref.kind === "theme" ? `${p.name} (top level)` : `Inside ${path}`, group: p.themeName }];
+      })
+    : [];
 
   return (
     <>
@@ -96,8 +109,13 @@ export default async function DocPage({ params }: Params) {
             )}
           </article>
         )}
+        {owner && (
+          <div className={styles.connections}>
+            <MoveDocForm key={`${doc.themeId}-${doc.folderId}`} id={doc.id} title={doc.title} choices={moveChoices} />
+          </div>
+        )}
         <div className={styles.connections}>
-          <Connections here={{ kind: "doc", id: doc.id }} lib={await loadLibrary(repo)} owner={owner} />
+          <Connections here={{ kind: "doc", id: doc.id }} lib={lib} owner={owner} />
         </div>
       </main>
     </>

@@ -337,6 +337,21 @@ export class FileRepository implements Repository {
     });
   }
 
+  moveDoc(id: string, to: { themeId: string; folderId: string | null }): Promise<Doc> {
+    return this.mutate((store) => {
+      const doc = store.docs.find((d) => d.id === id);
+      if (!doc) throw new NotFoundError("File");
+      if (!store.themes.some((t) => t.id === to.themeId)) throw new NotFoundError("Theme");
+      if (to.folderId && !store.folders.some((f) => f.id === to.folderId && f.themeId === to.themeId)) {
+        throw new NotFoundError("Folder");
+      }
+      // Moving doesn't change the writing, so updatedAt stays as it was.
+      doc.themeId = to.themeId;
+      doc.folderId = to.folderId;
+      return { ...doc };
+    });
+  }
+
   async listSharedDocs(): Promise<SharedDoc[]> {
     const store = await this.read();
     const themes = new Map(store.themes.map((t) => [t.id, t]));

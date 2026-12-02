@@ -394,6 +394,28 @@ export class SupabaseRepository implements Repository {
     return toDoc(row);
   }
 
+  async moveDoc(id: string, to: { themeId: string; folderId: string | null }): Promise<Doc> {
+    if (to.folderId) {
+      const folder = must<{ id: string } | null>(
+        await this.db.from("folders").select("id").eq("id", to.folderId).eq("theme_id", to.themeId).maybeSingle(),
+      );
+      if (!folder) throw new NotFoundError("Folder");
+    } else {
+      const theme = must<{ id: string } | null>(await this.db.from("themes").select("id").eq("id", to.themeId).maybeSingle());
+      if (!theme) throw new NotFoundError("Theme");
+    }
+    const row = must<DocRow | null>(
+      await this.db
+        .from("docs")
+        .update({ theme_id: to.themeId, folder_id: to.folderId })
+        .eq("id", id)
+        .select()
+        .maybeSingle(),
+    );
+    if (!row) throw new NotFoundError("File");
+    return toDoc(row);
+  }
+
   async listSharedDocs(): Promise<SharedDoc[]> {
     const rows = must<Array<DocRow & { themes: { name: string; color_index: number } | null }>>(
       await this.db.from("docs").select("*, themes(name, color_index)").eq("shared", true).order("updated_at", { ascending: false }),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef } from "react";
-import { connect, moveFolder } from "@/lib/library/actions";
+import { connect, moveDocTo, moveFolder } from "@/lib/library/actions";
 import type { FormState } from "@/lib/today/actions";
 import forms from "../forms.module.css";
 import styles from "./PlaceForms.module.css";
@@ -63,6 +63,34 @@ export function MoveFolderForm({ id, name, choices }: { id: string; name: string
           {pending ? "Moving…" : "Move"}
         </button>
       </div>
+    </form>
+  );
+}
+
+/** Move a file into another folder, or to the top of a theme. */
+export function MoveDocForm({ id, title, choices }: { id: string; title: string; choices: Choice[] }) {
+  const [state, action, pending] = useActionState(moveDocTo, initial);
+  const selectId = useId();
+  return (
+    <form action={action} className={styles.form}>
+      <input type="hidden" name="id" value={id} />
+      <label htmlFor={selectId} className={styles.label}>
+        Move &ldquo;{title}&rdquo; to
+      </label>
+      <div className={styles.inline}>
+        <select id={selectId} name="to" required defaultValue="">
+          <option value="" disabled>
+            Choose a place…
+          </option>
+          <Options choices={choices} />
+        </select>
+        <button type="submit" className="btn" disabled={pending}>
+          {pending ? "Moving…" : "Move"}
+        </button>
+      </div>
+      <p className={`${forms.status} ${state.error ? forms.error : forms.saved}`} role="status">
+        {state.error ?? (state.ok ? "Moved." : "")}
+      </p>
     </form>
   );
 }

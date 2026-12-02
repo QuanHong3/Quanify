@@ -100,3 +100,14 @@ describe("connections", () => {
     expect(viewPoint({ kind: "theme", id: quan.id }, { themeId: quan.id, folderId: null }, folders, docs)).toEqual({ kind: "center" });
   });
 });
+
+describe("moving files", () => {
+  it("moves a file out of its folder, into another folder, or to another theme", async () => {
+    const { r, quan, other, attachment, inner, deep } = await setup();
+    expect(await r.moveDoc(deep.id, { themeId: quan.id, folderId: attachment.id })).toMatchObject({ folderId: attachment.id });
+    expect(await r.moveDoc(deep.id, { themeId: quan.id, folderId: null })).toMatchObject({ themeId: quan.id, folderId: null });
+    expect(await r.moveDoc(deep.id, { themeId: other.id, folderId: null })).toMatchObject({ themeId: other.id, folderId: null });
+    // A folder must belong to the theme it's in.
+    await expect(r.moveDoc(deep.id, { themeId: other.id, folderId: inner.id })).rejects.toThrow();
+  });
+});
