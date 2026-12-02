@@ -5,6 +5,7 @@ import {
   ME_R,
   MIN_R,
   clampOffset,
+  investment,
   defaultOffset,
   orbitDistance,
   orbitFor,
@@ -14,17 +15,28 @@ import {
 } from "@/lib/map/layout";
 
 describe("map layout", () => {
-  it("sizes planets by their share: area follows what each holds", () => {
+  it("sizes planets inside a fixed range, all smaller than the centre planet", () => {
     const [big, half, none] = relativeRadii([40, 20, 0]);
-    expect(big).toBe(MAX_R);
-    expect((half / big) ** 2).toBeCloseTo(0.5);
-    expect(none).toBe(MIN_R);
+    expect(big).toBeCloseTo(MAX_R);
+    expect(none).toBeCloseTo(MIN_R);
+    expect(half).toBeGreaterThan(none);
+    expect(half).toBeLessThan(big);
+    // area grows evenly between the smallest and largest
+    expect(half ** 2 - MIN_R ** 2).toBeCloseTo((MAX_R ** 2 - MIN_R ** 2) / 2);
+    expect(MAX_R).toBeLessThan(ME_R);
+  });
+
+  it("counts notes as well as words", () => {
+    const fewLong = investment({ words: 100, notes: 1, lessons: 0, captured: 0 });
+    const manyShort = investment({ words: 100, notes: 1, lessons: 0, captured: 10 });
+    expect(manyShort).toBeGreaterThan(fewLong);
   });
 
   it("gives every planet the same middling size when nothing is written yet", () => {
     const radii = relativeRadii([0, 0]);
     expect(radii[0]).toBe(radii[1]);
     expect(radii[0]).toBeGreaterThan(MIN_R);
+    expect(radii[0]).toBeLessThan(MAX_R);
   });
 
   it("puts each theme alone on its own orbit, in creation order", () => {

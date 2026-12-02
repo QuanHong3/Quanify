@@ -17,8 +17,11 @@ export interface Offset {
 export const TILT = 0.7;
 export const ME_R = 64;
 
-export const MIN_R = 20;
-export const MAX_R = 70;
+/** Planet sizes stay in this range, always smaller than the centre planet. */
+export const MIN_R = 16;
+export const MAX_R = 46;
+/** Each note, file or lesson counts as this many words, so many short notes still add up. */
+export const WORDS_PER_ITEM = 25;
 
 /** The smallest stage, at the 1200 × 860 shape the map is drawn for. */
 export const BASE_STAGE = { width: 1200, height: 860 } as const;
@@ -28,16 +31,24 @@ const ORBIT_GAP = 48;
 const GOLDEN_DEG = 137.508;
 const START_DEG = -116;
 
+/** How much is invested in a theme: its words, plus a share for every note, file and lesson. */
+export function investment(c: { words: number; notes: number; lessons: number; captured: number }): number {
+  return c.words + WORDS_PER_ITEM * (c.notes + c.lessons + c.captured);
+}
+
 /**
- * Planet sizes, in proportion to each other: a planet's area follows its share
- * of everything written, so the theme holding the most is the largest planet
- * and one holding half as much has half its area. Empty and tiny themes keep a
- * small minimum so they stay visible and clickable.
+ * Planet sizes, relative to each other, inside a fixed range: the theme with
+ * the most invested is MAX_R, an empty one is MIN_R, and between them the
+ * planet's area grows with what it holds. Every planet stays smaller than
+ * the centre planet.
  */
 export function relativeRadii(weights: number[]): number[] {
   const most = Math.max(0, ...weights);
-  if (most === 0) return weights.map(() => MIN_R + 6);
-  return weights.map((w) => Math.max(MIN_R, MAX_R * Math.sqrt(Math.max(0, w) / most)));
+  if (most === 0) return weights.map(() => (MIN_R + MAX_R) / 2);
+  return weights.map((w) => {
+    const share = Math.max(0, w) / most;
+    return Math.sqrt(MIN_R ** 2 + (MAX_R ** 2 - MIN_R ** 2) * share);
+  });
 }
 
 /** The orbit (distance from the centre, along the tilt) of the n-th theme, in creation order. */

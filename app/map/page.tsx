@@ -5,7 +5,7 @@ import { NewThemeForm } from "@/components/map/NewThemeForm";
 import { SolarMap, type MapPlanet } from "@/components/map/SolarMap";
 import { getRepository } from "@/lib/data";
 import { themeColor } from "@/lib/domain/format";
-import { defaultOffset, relativeRadii } from "@/lib/map/layout";
+import { defaultOffset, investment, relativeRadii } from "@/lib/map/layout";
 import styles from "./map.module.css";
 
 export const metadata: Metadata = { title: "Map" };
@@ -31,8 +31,8 @@ export default async function MapPage() {
 
   // Default slots follow creation order, so adding to a theme never moves a planet.
   const byAge = [...themes].sort((a, b) => a.colorIndex - b.colorIndex || a.createdAt.localeCompare(b.createdAt));
-  // Size shows where the owner has invested most: area follows the words written in each theme.
-  const radii = relativeRadii(byAge.map((t) => (countOf.get(t.id) ?? NONE).words));
+  // Size shows where the owner has invested most: words written plus every note, file and lesson.
+  const radii = relativeRadii(byAge.map((t) => investment(countOf.get(t.id) ?? NONE)));
   const planets: MapPlanet[] = byAge.map((t, i) => {
     const pos = t.position ?? defaultOffset(i);
     return {
