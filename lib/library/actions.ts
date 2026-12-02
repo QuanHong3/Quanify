@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getRepository } from "@/lib/data";
 import { FolderNotEmptyError } from "@/lib/data/repository";
 import type { FormState } from "@/lib/today/actions";
+import { SURFACES } from "@/lib/domain/types";
 
 function fail(message: string): FormState {
   return { ok: false, error: message, stamp: Date.now() };
@@ -131,8 +132,8 @@ export async function deleteFolder(_prev: FormState, formData: FormData): Promis
 
 const positionSchema = z.object({
   themeId: id,
-  x: z.number().finite().min(0).max(10000),
-  y: z.number().finite().min(0).max(10000),
+  x: z.number().finite().min(-20000).max(20000),
+  y: z.number().finite().min(-20000).max(20000),
 });
 
 /** Called from the map when a planet is dropped. Quiet: no redirect, no form state. */
@@ -146,4 +147,38 @@ export async function moveTheme(themeId: string, x: number, y: number): Promise<
   }
   revalidatePath("/map");
   return { ok: true };
+}
+
+/** Pictures arrive already cropped and shrunk in the browser; this is a safety limit, not a target. */
+const MAX_IMAGE_CHARS = 600_000;
+const imageSchema = z
+  .string()
+  .max(MAX_IMAGE_CHARS, "That picture is too large. Try a smaller one.")
+  .regex(/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/, "That file isn't a picture Quanify can use.");
+
+const lookSchema = z.object({
+  themeId: id,
+  surface: z.enum(["auto", ...SURFACES]),
+  image: z.union([z.literal("keep"), z.literal("remove"), imageSchema]),
+});
+
+/** Change how a theme's planet looks: its pattern, or the owner's own picture. */
+export async function setPlanetLook(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = lookSchema.safeParse({
+    themeId: formData.get("themeId"),
+    surface: formData.get("surface") ?? "auto",
+    image: formData.get("image") || "keep",
+  });
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const { themeId, surface, image } = parsed.data;
+  try {
+    await getRepository().setThemeLook(themeId, {
+      surface: surface === "auto" ? null : surface,
+      image: image === "keep" ? undefined : image === "remove" ? null : image,
+    });
+  } catch {
+    return fail("The planet couldn't be changed. Try again.");
+  }
+  revalidatePath("/map", "layout");
+  return { ok: true, error: null, stamp: Date.now() };
 }

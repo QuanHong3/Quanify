@@ -104,7 +104,7 @@
 
 .meLabel {
   fill: #9fd6f2;
-  font-size: 20px;
+  font-size: calc(20px * var(--k, 1));
   font-weight: 500;
   letter-spacing: 0.36em;
 }
@@ -159,7 +159,7 @@
 
 .label {
   fill: var(--ink-2);
-  font-size: 18px;
+  font-size: calc(18px * var(--k, 1));
   font-weight: 500;
   letter-spacing: 0.24em;
   transition:
@@ -207,16 +207,16 @@
 
 @media (max-width: 599px) {
   .label {
-    font-size: 24px;
+    font-size: calc(24px * var(--k, 1));
     letter-spacing: 0.18em;
   }
   .meLabel {
-    font-size: 24px;
+    font-size: calc(24px * var(--k, 1));
   }
 }
 
 @media (min-width: 900px) {
   .label {
-    font-size: 16px;
+    font-size: calc(16px * var(--k, 1));
   }
 }

@@ -3,14 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { moveTheme } from "@/lib/library/actions";
-import {
-  CENTER,
-  ME_R,
-  STAGE,
-  TILT,
-  clampToStage,
-  orbitDistance,
-} from "@/lib/map/layout";
+import type { Surface } from "@/lib/domain/types";
+import { ME_R, TILT, clampOffset, orbitDistance, stageFor } from "@/lib/map/layout";
 import { MePlanet, Planet, PlanetDefs } from "./Planet";
 import styles from "./SolarMap.module.css";
 
@@ -19,10 +13,14 @@ export interface MapPlanet {
   name: string;
   hue: string;
   r: number;
+  /** Offset from the centre planet. */
   x: number;
   y: number;
   /** Spoken description: what the theme holds. */
   description: string;
+  surface: Surface | null;
+  /** URL of the owner's own picture, if any. */
+  image: string | null;
 }
 
 /** A seeded random stream, so the star field is the same on server and client. */
@@ -39,15 +37,15 @@ function random(seed: number) {
 const STARS = (() => {
   const next = random(20261202);
   return Array.from({ length: 170 }, (_, i) => ({
-    x: next() * STAGE.width,
-    y: next() * STAGE.height,
+    x: next(),
+    y: next(),
     r: next() < 0.88 ? 0.5 + next() * 0.7 : 1.3 + next() * 0.7,
     o: 0.25 + next() * 0.6,
     twinkle: i % 9 === 0,
   }));
 })();
 
-/** Straight chart lines through ME, like the grid of a navigation chart. */
+/** Straight chart lines through the centre, like the grid of a navigation chart. */
 const CHART_ANGLES = [0, 28, 62, 90, 118, 152];
 
 const OPEN_MS = 950;
@@ -86,6 +84,16 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
     });
   }, [planets]);
 
+  // The stage fits the saved layout; it doesn't zoom while a planet is being dragged.
+  const stage = useMemo(
+    () => stageFor(planets, planets.map((p) => p.r)),
+    [planets],
+  );
+  const STAGE = stage;
+  const CENTER = { x: stage.width / 2, y: stage.height / 2 };
+  const k = stage.scale;
+  const outer = Math.max(560, ...planets.map((p) => orbitDistance(p) + 90));
+
   // On a narrow screen the chart is wider than the view: start centred on ME.
   useEffect(() => {
     const el = scrollRef.current;
@@ -96,10 +104,10 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
   const placed = useMemo(
     () =>
       planets.map((p) => {
-        const pos = positions.get(p.id) ?? { x: p.x, y: p.y };
-        return { ...p, ...clampToStage(pos.x, pos.y, p.r) };
+        const o = clampOffset(positions.get(p.id) ?? p, p.r, stage);
+        return { ...p, ox: o.x, oy: o.y, x: stage.width / 2 + o.x, y: stage.height / 2 + o.y };
       }),
-    [planets, positions],
+    [planets, positions, stage],
   );
 
   const toStage = (clientX: number, clientY: number) => {
@@ -155,7 +163,7 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
     }
     const pt = toStage(e.clientX, e.clientY);
     if (!pt) return;
-    const next = clampToStage(pt.x, pt.y, planet.r);
+    const next = clampOffset({ x: pt.x - CENTER.x, y: pt.y - CENTER.y }, planet.r, stage);
     setPositions((old) => new Map(old).set(d.id, next));
   };
 
@@ -182,7 +190,7 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
 
   // Arrow keys move a focused planet; Enter opens it (the link's own behaviour).
   const onKeyDown = (e: React.KeyboardEvent, planet: MapPlanet) => {
-    const step = e.shiftKey ? 40 : 10;
+    const step = (e.shiftKey ? 40 : 10) * k;
     const delta: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
       ArrowRight: [step, 0],
@@ -193,7 +201,7 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
     if (!move) return;
     e.preventDefault();
     const cur = positions.get(planet.id) ?? planet;
-    const next = clampToStage(cur.x + move[0], cur.y + move[1], planet.r);
+    const next = clampOffset({ x: cur.x + move[0], y: cur.y + move[1] }, planet.r, stage);
     setPositions((old) => new Map(old).set(planet.id, next));
     if (keySave.current) clearTimeout(keySave.current);
     keySave.current = setTimeout(() => save(planet.id, next.x, next.y), 500);
@@ -203,7 +211,7 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
   // Same transform shape at rest and when opening, so the zoom glides straight to the planet.
   const camera = {
     transform: target
-      ? `translate(${CENTER.x}px, ${CENTER.y}px) scale(${Math.max(4, 260 / target.r)}) translate(${-target.x}px, ${-target.y}px)`
+      ? `translate(${CENTER.x}px, ${CENTER.y}px) scale(${Math.max(4, 260 / target.r) * k}) translate(${-target.x}px, ${-target.y}px)`
       : `translate(${CENTER.x}px, ${CENTER.y}px) scale(1) translate(${-CENTER.x}px, ${-CENTER.y}px)`,
   };
 
@@ -213,6 +221,7 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
         ref={svgRef}
         viewBox={`0 0 ${STAGE.width} ${STAGE.height}`}
         className={`${styles.svg} ${opening ? styles.isOpening : ""} ${dragging ? styles.isDragging : ""}`}
+        style={{ "--k": k } as React.CSSProperties}
         role="group"
         aria-label="Your themes as planets around Quan"
       >
@@ -264,9 +273,9 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
             {STARS.map((s, i) => (
               <circle
                 key={i}
-                cx={s.x}
-                cy={s.y}
-                r={s.r}
+                cx={s.x * STAGE.width}
+                cy={s.y * STAGE.height}
+                r={s.r * Math.sqrt(k)}
                 className={s.twinkle ? styles.twinkle : styles.star}
                 style={
                   {
@@ -278,7 +287,7 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
             ))}
             {CHART_ANGLES.map((deg) => {
               const a = (deg * Math.PI) / 180;
-              const len = 900;
+              const len = 900 * k;
               return (
                 <line
                   key={deg}
@@ -290,7 +299,7 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
                 />
               );
             })}
-            {[130, 560].map((d) => (
+            {[130, outer].map((d) => (
               <ellipse
                 key={d}
                 cx={CENTER.x}
@@ -305,7 +314,7 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
           {/* Each planet's orbit around ME, and the line that ties it to ME */}
           <g aria-hidden="true">
             {placed.map((p) => {
-              const d = orbitDistance(p.x, p.y);
+              const d = orbitDistance({ x: p.ox, y: p.oy });
               return (
                 <ellipse
                   key={`orbit-${p.id}`}
@@ -337,7 +346,7 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
             className={styles.me}
           >
             <MePlanet r={ME_R} cloudsClassName={styles.clouds} />
-            <text y={ME_R + 34} textAnchor="middle" className={styles.meLabel}>
+            <text y={ME_R + 16 + 18 * k} textAnchor="middle" className={styles.meLabel}>
               QUAN
             </text>
           </g>
@@ -365,11 +374,11 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
                   <circle r={p.r * 1.9} className={styles.shine} />
                   <circle r={p.r + 10} className={styles.hit} />
                   <g className={styles.body}>
-                    <Planet id={p.id} r={p.r} hue={p.hue} haze={false} />
+                    <Planet id={p.id} r={p.r} hue={p.hue} haze={false} surface={p.surface} image={p.image} />
                   </g>
                   <circle r={p.r + 9} className={styles.halo} />
                 </g>
-                <text y={p.r + 34} textAnchor="middle" className={styles.label}>
+                <text y={p.oy < 0 ? -(p.r + 14 * k) : p.r + 16 + 18 * k} textAnchor="middle" className={styles.label}>
                   {p.name.toUpperCase()}
                 </text>
               </g>

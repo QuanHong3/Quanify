@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { byTime } from "@/lib/domain/day";
+import { wordCount } from "@/lib/domain/words";
 import type {
   Annotation,
   Day,
@@ -9,12 +10,25 @@ import type {
   Folder,
   Note,
   NoteWithContext,
+  Surface,
   Theme,
   ThemeCounts,
 } from "@/lib/domain/types";
+import { SURFACES } from "@/lib/domain/types";
 import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository } from "./repository";
 
-type ThemeRow = { id: string; name: string; color_index: number; pos_x: number | null; pos_y: number | null; created_at: string };
+type ThemeRow = {
+  id: string;
+  name: string;
+  color_index: number;
+  pos_x: number | null;
+  pos_y: number | null;
+  surface: string | null;
+  image_stamp: string | null;
+  created_at: string;
+};
+/** Every theme column except the picture, which is read on its own. */
+const THEME_COLS = "id, name, color_index, pos_x, pos_y, surface, image_stamp, created_at";
 type FolderRow = { id: string; theme_id: string; parent_id: string | null; name: string; created_at: string };
 type DocRow = {
   id: string;
@@ -36,6 +50,10 @@ const toTheme = (r: ThemeRow): Theme => ({
   name: r.name,
   colorIndex: r.color_index,
   position: r.pos_x == null || r.pos_y == null ? null : { x: r.pos_x, y: r.pos_y },
+  look: {
+    surface: (SURFACES as readonly string[]).includes(r.surface ?? "") ? (r.surface as Surface) : null,
+    imageStamp: r.image_stamp,
+  },
   createdAt: r.created_at,
 });
 const toFolder = (r: FolderRow): Folder => ({
@@ -84,7 +102,7 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
   return result.data as T;
 }
 
-const NOTE_SELECT = "*, themes(*), annotations(*)";
+const NOTE_SELECT = `*, themes(${THEME_COLS}), annotations(*)`;
 type NoteJoin = NoteRow & { themes: ThemeRow; annotations: AnnotationRow[] };
 const toNoteWithContext = (r: NoteJoin): NoteWithContext => ({
   ...toNote(r),
@@ -103,16 +121,16 @@ export class SupabaseRepository implements Repository {
   // Themes
 
   async listThemes(): Promise<Theme[]> {
-    return must<ThemeRow[]>(await this.db.from("themes").select("*").order("name")).map(toTheme);
+    return must<ThemeRow[]>(await this.db.from("themes").select(THEME_COLS).order("name")).map(toTheme);
   }
 
   async getTheme(id: string): Promise<Theme | null> {
-    const row = must<ThemeRow | null>(await this.db.from("themes").select("*").eq("id", id).maybeSingle());
+    const row = must<ThemeRow | null>(await this.db.from("themes").select(THEME_COLS).eq("id", id).maybeSingle());
     return row ? toTheme(row) : null;
   }
 
   async createTheme(name: string): Promise<Theme> {
-    const existing = must<ThemeRow[]>(await this.db.from("themes").select("*").ilike("name", name));
+    const existing = must<ThemeRow[]>(await this.db.from("themes").select(THEME_COLS).ilike("name", name));
     const exact = existing.find((t) => t.name.toLowerCase() === name.toLowerCase());
     if (exact) return toTheme(exact);
     const { count } = await this.db.from("themes").select("id", { count: "exact", head: true });
@@ -120,7 +138,7 @@ export class SupabaseRepository implements Repository {
       await this.db
         .from("themes")
         .insert({ name, color_index: count ?? 0 })
-        .select()
+        .select(THEME_COLS)
         .single(),
     );
     return toTheme(row);
@@ -131,22 +149,42 @@ export class SupabaseRepository implements Repository {
     if (rows.length === 0) throw new NotFoundError("Theme");
   }
 
+  async setThemeLook(id: string, look: { surface: Surface | null; image?: string | null }): Promise<void> {
+    const patch: Record<string, unknown> = { surface: look.surface };
+    if (look.image !== undefined) {
+      patch.image = look.image;
+      patch.image_stamp = look.image ? new Date().toISOString() : null;
+    }
+    const rows = must<{ id: string }[]>(await this.db.from("themes").update(patch).eq("id", id).select("id"));
+    if (rows.length === 0) throw new NotFoundError("Theme");
+  }
+
+  async getThemeImage(id: string): Promise<string | null> {
+    const row = must<{ image: string | null } | null>(
+      await this.db.from("themes").select("image").eq("id", id).maybeSingle(),
+    );
+    return row?.image ?? null;
+  }
+
   async themeCounts(): Promise<ThemeCounts[]> {
     const [themes, folders, docs, notes] = await Promise.all([
       this.db.from("themes").select("id"),
       this.db.from("folders").select("theme_id"),
-      this.db.from("docs").select("theme_id, kind"),
-      this.db.from("notes").select("theme_id"),
+      this.db.from("docs").select("theme_id, kind, body"),
+      this.db.from("notes").select("theme_id, body"),
     ]);
     const f = must<{ theme_id: string }[]>(folders);
-    const d = must<{ theme_id: string; kind: DocKind }[]>(docs);
-    const n = must<{ theme_id: string }[]>(notes);
+    const d = must<{ theme_id: string; kind: DocKind; body: string }[]>(docs);
+    const n = must<{ theme_id: string; body: string }[]>(notes);
     return must<{ id: string }[]>(themes).map(({ id }) => ({
       themeId: id,
       folders: f.filter((x) => x.theme_id === id).length,
       notes: d.filter((x) => x.theme_id === id && x.kind === "note").length,
       lessons: d.filter((x) => x.theme_id === id && x.kind === "lesson").length,
       captured: n.filter((x) => x.theme_id === id).length,
+      words:
+        d.filter((x) => x.theme_id === id).reduce((sum, x) => sum + wordCount(x.body), 0) +
+        n.filter((x) => x.theme_id === id).reduce((sum, x) => sum + wordCount(x.body), 0),
     }));
   }
 

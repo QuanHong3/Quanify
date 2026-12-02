@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { byTime } from "@/lib/domain/day";
+import { wordCount } from "@/lib/domain/words";
 import type {
   Annotation,
   Day,
@@ -10,13 +11,30 @@ import type {
   Folder,
   Note,
   NoteWithContext,
+  Surface,
   Theme,
   ThemeCounts,
 } from "@/lib/domain/types";
 import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository } from "./repository";
 
+/** A theme as kept on disk: the picture lives with it but is only read on its own. */
+type StoredTheme = Omit<Theme, "position" | "look"> & {
+  position?: Theme["position"];
+  look?: Theme["look"];
+  image?: string | null;
+};
+
+const publicTheme = (t: StoredTheme): Theme => ({
+  id: t.id,
+  name: t.name,
+  colorIndex: t.colorIndex,
+  position: t.position ?? null,
+  look: t.look ?? { surface: null, imageStamp: null },
+  createdAt: t.createdAt,
+});
+
 interface Store {
-  themes: Theme[];
+  themes: StoredTheme[];
   folders: Folder[];
   docs: Doc[];
   notes: Note[];
@@ -39,7 +57,7 @@ export class FileRepository implements Repository {
 
   private async read(): Promise<Store> {
     try {
-      const raw = JSON.parse(await fs.readFile(this.file, "utf8")) as Partial<Store> & { fields?: Theme[] };
+      const raw = JSON.parse(await fs.readFile(this.file, "utf8")) as Partial<Store> & { fields?: StoredTheme[] };
       const store: Store = { ...structuredClone(EMPTY), ...raw };
       // Early development data used "fields" for themes.
       if (raw.fields && !raw.themes) store.themes = raw.fields;
@@ -71,10 +89,10 @@ export class FileRepository implements Repository {
     return run;
   }
 
-  private static findOrCreateTheme(store: Store, name: string): Theme {
+  private static findOrCreateTheme(store: Store, name: string): StoredTheme {
     const existing = store.themes.find((t) => t.name.toLowerCase() === name.toLowerCase());
     if (existing) return existing;
-    const theme: Theme = { id: randomUUID(), name, colorIndex: store.themes.length, position: null, createdAt: new Date().toISOString() };
+    const theme: StoredTheme = { id: randomUUID(), name, colorIndex: store.themes.length, position: null, look: { surface: null, imageStamp: null }, createdAt: new Date().toISOString() };
     store.themes.push(theme);
     return theme;
   }
@@ -83,17 +101,17 @@ export class FileRepository implements Repository {
 
   async listThemes(): Promise<Theme[]> {
     const { themes } = await this.read();
-    return [...themes].map((t) => ({ ...t, position: t.position ?? null })).sort((a, b) => a.name.localeCompare(b.name));
+    return themes.map(publicTheme).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async getTheme(id: string): Promise<Theme | null> {
     const { themes } = await this.read();
     const t = themes.find((t) => t.id === id);
-    return t ? { ...t, position: t.position ?? null } : null;
+    return t ? publicTheme(t) : null;
   }
 
   createTheme(name: string): Promise<Theme> {
-    return this.mutate((store) => FileRepository.findOrCreateTheme(store, name));
+    return this.mutate((store) => publicTheme(FileRepository.findOrCreateTheme(store, name)));
   }
 
   setThemePosition(id: string, x: number, y: number): Promise<void> {
@@ -104,6 +122,21 @@ export class FileRepository implements Repository {
     });
   }
 
+  setThemeLook(id: string, look: { surface: Surface | null; image?: string | null }): Promise<void> {
+    return this.mutate((store) => {
+      const theme = store.themes.find((t) => t.id === id);
+      if (!theme) throw new NotFoundError("Theme");
+      const stamp = theme.look?.imageStamp ?? null;
+      theme.look = { surface: look.surface, imageStamp: look.image === undefined ? stamp : look.image ? new Date().toISOString() : null };
+      if (look.image !== undefined) theme.image = look.image;
+    });
+  }
+
+  async getThemeImage(id: string): Promise<string | null> {
+    const { themes } = await this.read();
+    return themes.find((t) => t.id === id)?.image ?? null;
+  }
+
   async themeCounts(): Promise<ThemeCounts[]> {
     const store = await this.read();
     return store.themes.map((t) => ({
@@ -112,6 +145,9 @@ export class FileRepository implements Repository {
       notes: store.docs.filter((d) => d.themeId === t.id && d.kind === "note").length,
       lessons: store.docs.filter((d) => d.themeId === t.id && d.kind === "lesson").length,
       captured: store.notes.filter((n) => n.themeId === t.id).length,
+      words:
+        store.docs.filter((d) => d.themeId === t.id).reduce((sum, d) => sum + wordCount(d.body), 0) +
+        store.notes.filter((n) => n.themeId === t.id).reduce((sum, n) => sum + wordCount(n.body), 0),
     }));
   }
 
@@ -219,7 +255,7 @@ export class FileRepository implements Repository {
 
   createNote(input: NewNote): Promise<Note> {
     return this.mutate((store) => {
-      let theme: Theme | undefined;
+      let theme: StoredTheme | undefined;
       if ("id" in input.theme) {
         const id = input.theme.id;
         theme = store.themes.find((t) => t.id === id);
@@ -250,7 +286,7 @@ export class FileRepository implements Repository {
   }
 
   private withContext(store: Store, notes: Note[]): NoteWithContext[] {
-    const themes = new Map(store.themes.map((t) => [t.id, t]));
+    const themes = new Map(store.themes.map((t) => [t.id, publicTheme(t)]));
     return notes
       .sort((a, b) => byTime(b.createdAt, a.createdAt))
       .map((n) => ({

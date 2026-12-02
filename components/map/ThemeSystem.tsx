@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Doc, Folder } from "@/lib/domain/types";
 import { ringSlots } from "@/lib/map/layout";
+import type { Surface } from "@/lib/domain/types";
 import { Planet, PlanetDefs, starPath } from "./Planet";
 import styles from "./ThemeSystem.module.css";
 
@@ -13,6 +14,8 @@ interface Props {
   docs: Doc[];
   /** Notes captured on Today in this theme (root view only). */
   capturedCount: number;
+  surface?: Surface | null;
+  image?: string | null;
 }
 
 const SIZE = 640;
@@ -37,7 +40,7 @@ function labelPlacement(angle: number) {
  * inner ring, its files and lessons on the outer ring, captured notes as dust.
  * Every node is a link. Nodes unfold from the centre when the view opens.
  */
-export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, docs, capturedCount }: Props) {
+export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, docs, capturedCount, surface = null, image = null }: Props) {
   const innerR = 150;
   const outerR = folders.length ? 238 : 170;
   const dustR = 285;
@@ -71,7 +74,7 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
       {centerKind === "theme" ? (
         <g transform={`translate(${C} ${C})`}>
           <g className={styles.arrive}>
-            <Planet id={themeId} r={centerR} hue={hue} />
+            <Planet id={themeId} r={centerR} hue={hue} surface={surface} image={image} />
           </g>
         </g>
       ) : (

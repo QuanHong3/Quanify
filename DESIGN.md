@@ -180,10 +180,11 @@ Void-sunk fill, line-strong border, starlight border and caret on focus. Placeho
 A thin top bar: diamond + QUANIFY wordmark left, quiet buttons right, hairline under.
 
 ### Map: system view (signature)
-A solar system on a fixed 1200x860 stage, drawn by the owner's request after a space-game star chart (structure and feel only, all art original):
+A solar system on a 1200x860 stage that zooms out (labels keep their size) as more orbits are added, drawn by the owner's request after a space-game star chart (structure and feel only, all art original):
 - **QUAN** in the centre: a blue, watery planet (ocean gradient, noise shallows, slowly drifting clouds, thin atmosphere), labelled QUAN in quan-sky (`#9fd6f2`) chart caps. The one place blue appears that is not a theme hue.
-- **Theme planets** on tilted orbits around it (ellipses 0.7 as tall as wide), each with a dotted orbit through it and a hairline in its hue tying it to the centre. Sized by what they hold (26 + 7·√weight, capped at 66).
-- **Surfaces** are generated from noise seeded by the theme id: bands, rock, storm or ice, some ringed. Same planet every visit, never copied art.
+- **Theme planets**, one per orbit: the n-th theme (creation order) sits alone on orbit 180 + 48n, turned a golden angle from the one before. Orbits are tilted (ellipses 0.7 as tall as wide), dotted, and each planet has a hairline in its hue tying it to the centre. Labels sit on the outer side: above planets in the upper half, below in the lower half.
+- **Size shows investment:** a planet's area follows the words written in that theme (files, lessons, captured notes), relative to the theme with the most, which is 70 units across. Minimum 20 so empty themes stay visible. No numbers are shown; the size is the message.
+- **Surfaces** are generated from noise seeded by the theme id: bands, rock, storm or ice, some ringed. Same planet every visit, never copied art. On a theme's page, "Change this planet's look" lets the owner pick the pattern or upload their own picture (cropped square and shrunk to 384px in the browser, served from /planet/[id], private).
 - **Background:** a seeded star field (a few stars twinkle), a faint teal nebula, chart lines through the centre and two far rings, all fading out toward the edges.
 - **Placement:** new themes take default slots in creation order, so adding to a theme never moves it. The owner drags planets anywhere (pointer or touch; arrow keys on a focused planet) and the position is saved. Planets can't sit on the centre planet.
 - **Hover / focus shine:** a soft light in the planet's own hue, a thin halo ring, brighter surface and a 6% lift. Focus uses the starlight halo. (The owner asked for the shine; it is the only glow in the product.)

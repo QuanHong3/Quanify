@@ -1,75 +1,92 @@
 /**
  * Pure layout maths for the map. No DOM, so it is easy to test.
  *
- * The map is a solar system on a fixed stage: ME sits in the centre and every
- * theme is a planet on an orbit around it. A theme the owner has dragged keeps
- * its saved position; the rest take default slots on the orbits, in creation
- * order, so a planet never moves unless the owner moves it.
+ * The map is a solar system: QUAN sits in the centre and every theme is a
+ * planet on its own orbit around it. Positions are offsets from the centre.
+ * A theme the owner has dragged keeps its saved offset; the rest take default
+ * places in creation order, so a planet never moves unless the owner moves it.
+ * Adding themes adds outer orbits, and the stage zooms out to fit them.
  */
 
-export const STAGE = { width: 1200, height: 860 } as const;
-export const CENTER = { x: STAGE.width / 2, y: STAGE.height / 2 } as const;
+export interface Offset {
+  x: number;
+  y: number;
+}
+
 /** The orbits are drawn as tilted circles: ellipses this much flatter than wide. */
 export const TILT = 0.7;
 export const ME_R = 64;
 
-export const MIN_R = 26;
-export const MAX_R = 66;
-const GROWTH = 7;
+export const MIN_R = 20;
+export const MAX_R = 70;
 
-/** Planet radius: area grows with what the theme holds, so radius grows with its square root. */
-export function radiusFor(weight: number): number {
-  return Math.min(MAX_R, MIN_R + GROWTH * Math.sqrt(Math.max(0, weight)));
+/** The smallest stage, at the 1200 × 860 shape the map is drawn for. */
+export const BASE_STAGE = { width: 1200, height: 860 } as const;
+
+const FIRST_ORBIT = 180;
+const ORBIT_GAP = 48;
+const GOLDEN_DEG = 137.508;
+const START_DEG = -116;
+
+/**
+ * Planet sizes, in proportion to each other: a planet's area follows its share
+ * of everything written, so the theme holding the most is the largest planet
+ * and one holding half as much has half its area. Empty and tiny themes keep a
+ * small minimum so they stay visible and clickable.
+ */
+export function relativeRadii(weights: number[]): number[] {
+  const most = Math.max(0, ...weights);
+  if (most === 0) return weights.map(() => MIN_R + 6);
+  return weights.map((w) => Math.max(MIN_R, MAX_R * Math.sqrt(Math.max(0, w) / most)));
 }
 
-/** Default orbits: distance from ME, how many planets fit, and where the first one sits. */
-const ORBITS = [
-  { d: 230, slots: 4, start: -135 },
-  { d: 340, slots: 6, start: -150 },
-  { d: 450, slots: 8, start: -112.5 },
-  { d: 520, slots: 10, start: -99 },
-] as const;
+/** The orbit (distance from the centre, along the tilt) of the n-th theme, in creation order. */
+export function orbitFor(index: number): number {
+  return FIRST_ORBIT + Math.max(0, index) * ORBIT_GAP;
+}
 
-/** The default place for the n-th theme (creation order), before the owner moves it. */
-export function defaultPosition(index: number): { x: number; y: number } {
-  let i = Math.max(0, index);
-  for (const orbit of ORBITS) {
-    if (i < orbit.slots) return onOrbit(orbit.d, orbit.start + (i * 360) / orbit.slots);
-    i -= orbit.slots;
-  }
-  // Past every default slot: keep circling the outer orbit, nudged so they don't stack exactly.
-  const outer = ORBITS[ORBITS.length - 1];
-  return onOrbit(outer.d, outer.start + 360 / outer.slots / 2 + i * 23);
+/** The default place for the n-th theme: alone on its own orbit, turned a golden angle from the last. */
+export function defaultOffset(index: number): Offset {
+  return onOrbit(orbitFor(index), START_DEG + Math.max(0, index) * GOLDEN_DEG);
 }
 
 /** A point on a tilted orbit at a distance and angle (degrees, 0 = right, -90 = top). */
-export function onOrbit(d: number, degrees: number): { x: number; y: number } {
+export function onOrbit(d: number, degrees: number): Offset {
   const a = (degrees * Math.PI) / 180;
-  return { x: CENTER.x + d * Math.cos(a), y: CENTER.y + d * TILT * Math.sin(a) };
+  return { x: d * Math.cos(a), y: d * TILT * Math.sin(a) };
 }
 
-/** How far a point is from ME, measured along the tilted orbit (so its orbit passes through it). */
-export function orbitDistance(x: number, y: number): number {
-  return Math.hypot(x - CENTER.x, (y - CENTER.y) / TILT);
+/** How far an offset is from the centre, measured along the tilt (so its orbit passes through it). */
+export function orbitDistance(o: Offset): number {
+  return Math.hypot(o.x, o.y / TILT);
 }
 
-/** Keep a planet of radius r (plus its label underneath) on the stage and off the centre planet. */
-export function clampToStage(x: number, y: number, r: number): { x: number; y: number } {
-  const pad = 12;
+/** The stage that holds every planet: the base shape, scaled up (zoomed out) when orbits outgrow it. */
+export function stageFor(offsets: Offset[], radii: number[]): { width: number; height: number; scale: number } {
+  let scale = 1;
+  offsets.forEach((o, i) => {
+    const d = Math.max(orbitDistance(o), Math.hypot(o.x, o.y));
+    const r = radii[i] ?? MAX_R;
+    scale = Math.max(scale, (d + r + 60) / (BASE_STAGE.width / 2), (d * TILT + r + 70) / (BASE_STAGE.height / 2));
+  });
+  return { width: BASE_STAGE.width * scale, height: BASE_STAGE.height * scale, scale };
+}
+
+/** Keep a planet of radius r (and its label, above or below it) on a stage, and off the centre planet. */
+export function clampOffset(o: Offset, r: number, stage: { width: number; height: number }): Offset {
+  let { x, y } = o;
   const keepOut = ME_R + r + 24;
-  const dx = x - CENTER.x;
-  const dy = y - CENTER.y;
-  const d = Math.hypot(dx, dy);
+  const d = Math.hypot(x, y);
   if (d < keepOut) {
-    const ux = d < 0.01 ? 1 : dx / d;
-    const uy = d < 0.01 ? 0 : dy / d;
-    x = CENTER.x + ux * keepOut;
-    y = CENTER.y + uy * keepOut;
+    const ux = d < 0.01 ? 1 : x / d;
+    const uy = d < 0.01 ? 0 : y / d;
+    x = ux * keepOut;
+    y = uy * keepOut;
   }
-  return {
-    x: Math.min(STAGE.width - r - pad, Math.max(r + pad, x)),
-    y: Math.min(STAGE.height - r - 40, Math.max(r + pad, y)),
-  };
+  const halfW = stage.width / 2 - r - 12;
+  const top = stage.height / 2 - r - 40;
+  const bottom = stage.height / 2 - r - 40;
+  return { x: Math.min(halfW, Math.max(-halfW, x)), y: Math.min(bottom, Math.max(-top, y)) };
 }
 
 export interface OrbitSlot {

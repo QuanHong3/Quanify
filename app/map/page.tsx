@@ -5,7 +5,7 @@ import { NewThemeForm } from "@/components/map/NewThemeForm";
 import { SolarMap, type MapPlanet } from "@/components/map/SolarMap";
 import { getRepository } from "@/lib/data";
 import { themeColor } from "@/lib/domain/format";
-import { defaultPosition, radiusFor } from "@/lib/map/layout";
+import { defaultOffset, relativeRadii } from "@/lib/map/layout";
 import styles from "./map.module.css";
 
 export const metadata: Metadata = { title: "Map" };
@@ -22,29 +22,29 @@ function describe(c: { folders: number; notes: number; lessons: number; captured
   return text.length ? text.join(", ") : "Empty";
 }
 
-const NONE = { folders: 0, notes: 0, lessons: 0, captured: 0 };
+const NONE = { folders: 0, notes: 0, lessons: 0, captured: 0, words: 0 };
 
 export default async function MapPage() {
   const repo = getRepository();
   const [themes, counts] = await Promise.all([repo.listThemes(), repo.themeCounts()]);
   const countOf = new Map(counts.map((c) => [c.themeId, c]));
-  const weight = (id: string) => {
-    const c = countOf.get(id) ?? NONE;
-    return c.notes + c.lessons + c.captured + c.folders;
-  };
 
   // Default slots follow creation order, so adding to a theme never moves a planet.
   const byAge = [...themes].sort((a, b) => a.colorIndex - b.colorIndex || a.createdAt.localeCompare(b.createdAt));
+  // Size shows where the owner has invested most: area follows the words written in each theme.
+  const radii = relativeRadii(byAge.map((t) => (countOf.get(t.id) ?? NONE).words));
   const planets: MapPlanet[] = byAge.map((t, i) => {
-    const pos = t.position ?? defaultPosition(i);
+    const pos = t.position ?? defaultOffset(i);
     return {
       id: t.id,
       name: t.name,
       hue: themeColor(t.colorIndex),
-      r: radiusFor(weight(t.id)),
+      r: radii[i],
       x: pos.x,
       y: pos.y,
       description: describe(countOf.get(t.id) ?? NONE),
+      surface: t.look.surface,
+      image: t.look.imageStamp ? `/planet/${t.id}?v=${encodeURIComponent(t.look.imageStamp)}` : null,
     };
   });
 

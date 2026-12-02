@@ -1,59 +1,66 @@
 import { describe, expect, it } from "vitest";
 import {
-  CENTER,
+  BASE_STAGE,
   MAX_R,
   ME_R,
   MIN_R,
-  STAGE,
-  clampToStage,
-  defaultPosition,
+  clampOffset,
+  defaultOffset,
   orbitDistance,
-  radiusFor,
+  orbitFor,
+  relativeRadii,
   ringSlots,
+  stageFor,
 } from "@/lib/map/layout";
 
 describe("map layout", () => {
-  it("sizes planets by what they hold, within limits", () => {
-    expect(radiusFor(0)).toBe(MIN_R);
-    expect(radiusFor(16)).toBeGreaterThan(radiusFor(4));
-    expect(radiusFor(10_000)).toBe(MAX_R);
+  it("sizes planets by their share: area follows what each holds", () => {
+    const [big, half, none] = relativeRadii([40, 20, 0]);
+    expect(big).toBe(MAX_R);
+    expect((half / big) ** 2).toBeCloseTo(0.5);
+    expect(none).toBe(MIN_R);
   });
 
-  it("gives each theme a stable default slot that doesn't depend on the others", () => {
-    expect(defaultPosition(3)).toEqual(defaultPosition(3));
-    expect(defaultPosition(0)).not.toEqual(defaultPosition(1));
+  it("gives every planet the same middling size when nothing is written yet", () => {
+    const radii = relativeRadii([0, 0]);
+    expect(radii[0]).toBe(radii[1]);
+    expect(radii[0]).toBeGreaterThan(MIN_R);
   });
 
-  it("keeps default slots clear of ME and of each other, and on the stage", () => {
-    const spots = Array.from({ length: 28 }, (_, i) => defaultPosition(i));
-    for (let i = 0; i < spots.length; i++) {
-      const a = spots[i];
-      expect(Math.hypot(a.x - CENTER.x, a.y - CENTER.y)).toBeGreaterThan(ME_R + MAX_R);
-      expect(a.x - MAX_R).toBeGreaterThanOrEqual(0);
-      expect(a.x + MAX_R).toBeLessThanOrEqual(STAGE.width);
-      expect(a.y + MAX_R).toBeLessThanOrEqual(STAGE.height);
-      for (let j = i + 1; j < Math.min(spots.length, 18); j++) {
-        if (i >= 18) continue;
-        const b = spots[j];
-        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(MIN_R * 2);
-      }
+  it("puts each theme alone on its own orbit, in creation order", () => {
+    const orbits = Array.from({ length: 12 }, (_, i) => orbitDistance(defaultOffset(i)));
+    orbits.forEach((d, i) => expect(d).toBeCloseTo(orbitFor(i)));
+    expect(new Set(orbits.map((d) => Math.round(d))).size).toBe(12);
+  });
+
+  it("never moves an existing planet when more themes are added", () => {
+    expect(defaultOffset(2)).toEqual(defaultOffset(2));
+  });
+
+  it("keeps the first orbit clear of the centre planet", () => {
+    expect(orbitFor(0) * 0.7).toBeGreaterThan(ME_R + MAX_R * 0.5);
+  });
+
+  it("zooms the stage out to fit more orbits, never in", () => {
+    const few = stageFor([defaultOffset(0)], [MAX_R]);
+    expect(few.scale).toBe(1);
+    const many = Array.from({ length: 20 }, (_, i) => defaultOffset(i));
+    const big = stageFor(many, many.map(() => MAX_R));
+    expect(big.scale).toBeGreaterThan(1);
+    expect(big.width / big.height).toBeCloseTo(BASE_STAGE.width / BASE_STAGE.height);
+    for (const o of many) {
+      expect(Math.abs(o.x) + MAX_R).toBeLessThanOrEqual(big.width / 2);
+      expect(Math.abs(o.y) + MAX_R).toBeLessThanOrEqual(big.height / 2);
     }
   });
 
-  it("puts each default planet on the orbit it was assigned", () => {
-    const p = defaultPosition(0);
-    expect(orbitDistance(p.x, p.y)).toBeCloseTo(230);
-  });
-
-  it("clamps a dragged planet back onto the stage", () => {
-    const p = clampToStage(-50, 5000, 30);
-    expect(p.x).toBeGreaterThanOrEqual(30);
-    expect(p.y).toBeLessThanOrEqual(STAGE.height - 30);
-  });
-
-  it("never lets a planet sit on top of the centre planet", () => {
-    const p = clampToStage(CENTER.x + 3, CENTER.y, 30);
-    expect(Math.hypot(p.x - CENTER.x, p.y - CENTER.y)).toBeGreaterThanOrEqual(ME_R + 30);
+  it("clamps a dragged planet onto the stage and off the centre planet", () => {
+    const stage = { width: 1200, height: 860 };
+    const far = clampOffset({ x: -5000, y: 5000 }, 30, stage);
+    expect(far.x).toBeGreaterThanOrEqual(-600 + 30);
+    expect(far.y).toBeLessThanOrEqual(430 - 30);
+    const onTop = clampOffset({ x: 3, y: 0 }, 30, stage);
+    expect(Math.hypot(onTop.x, onTop.y)).toBeGreaterThanOrEqual(ME_R + 30);
   });
 
   it("starts ring slots at the top", () => {

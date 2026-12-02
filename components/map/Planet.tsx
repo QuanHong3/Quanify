@@ -1,3 +1,5 @@
+import { SURFACES, type Surface } from "@/lib/domain/types";
+
 /**
  * Planets drawn in SVG: an original surface for every theme, generated from
  * noise seeded by the theme id, so each planet looks the same every visit and
@@ -35,8 +37,6 @@ export function PlanetDefs() {
   );
 }
 
-type Surface = "bands" | "rock" | "storm" | "ice";
-const SURFACES: Surface[] = ["bands", "rock", "storm", "ice"];
 
 /** Noise settings per surface kind, scaled to the planet's size so detail stays even. */
 function noiseFor(surface: Surface, r: number) {
@@ -52,16 +52,37 @@ function noiseFor(surface: Surface, r: number) {
   }
 }
 
+/** The pattern a planet shows when the owner hasn't picked one. */
+export function autoSurface(id: string): Surface {
+  return SURFACES[seedOf(id) % SURFACES.length];
+}
+
 /**
- * A theme planet: its hue, a noise surface (bands, rock, storm or ice, chosen
- * by its id), a ring on some, then shading and a thin rim.
+ * A theme planet: its hue, a noise surface (bands, rock, storm or ice: the
+ * owner's pick, or chosen by its id), a ring on some, then shading and a thin
+ * rim. With an image, the owner's own picture replaces the hue and pattern.
  */
-export function Planet({ id, r, hue, haze = true }: { id: string; r: number; hue: string; haze?: boolean }) {
+export function Planet({
+  id,
+  r,
+  hue,
+  haze = true,
+  surface: chosen = null,
+  image = null,
+}: {
+  id: string;
+  r: number;
+  hue: string;
+  haze?: boolean;
+  surface?: Surface | null;
+  /** URL of the owner's own picture for this planet. */
+  image?: string | null;
+}) {
   const seed = seedOf(id);
-  const surface = SURFACES[seed % SURFACES.length];
-  const ringed = surface === "ice" || seed % 5 === 0;
+  const surface = chosen ?? autoSurface(id);
+  const ringed = !image && (surface === "ice" || seed % 5 === 0);
   const n = noiseFor(surface, r);
-  const key = `${safe(id)}-${Math.round(r)}`;
+  const key = `${safe(id)}-${Math.round(r)}-${surface}`;
   const tilt = -14 - (seed % 18);
   const ringRx = r * 1.85;
   const ringRy = r * 0.38;
@@ -101,6 +122,11 @@ export function Planet({ id, r, hue, haze = true }: { id: string; r: number; hue
           </feMerge>
           <feComposite in="surface" in2="SourceAlpha" operator="in" />
         </filter>
+        {image && (
+          <clipPath id={`disc-${key}`} clipPathUnits="userSpaceOnUse">
+            <circle r={r} />
+          </clipPath>
+        )}
         {ringed && (
           <clipPath id={`front-${key}`} clipPathUnits="userSpaceOnUse">
             <rect x={-big} y={0} width={big * 2} height={big} />
@@ -111,8 +137,20 @@ export function Planet({ id, r, hue, haze = true }: { id: string; r: number; hue
       {haze && <circle r={r * 1.32} fill="url(#planet-haze)" />}
       {ringed && <g transform={`rotate(${tilt})`}>{ring}</g>}
       <circle r={r} style={{ fill: hue }} />
-      <circle r={r} fill="#000" filter={`url(#tex-${key})`} opacity="0.75" />
-      <circle r={r} fill="url(#planet-shade)" />
+      {image ? (
+        <image
+          href={image}
+          x={-r}
+          y={-r}
+          width={r * 2}
+          height={r * 2}
+          preserveAspectRatio="xMidYMid slice"
+          clipPath={`url(#disc-${key})`}
+        />
+      ) : (
+        <circle r={r} fill="#000" filter={`url(#tex-${key})`} opacity="0.75" />
+      )}
+      <circle r={r} fill="url(#planet-shade)" opacity={image ? 0.8 : 1} />
       <circle r={r} fill="none" stroke="rgba(228,235,235,0.2)" strokeWidth="1" />
       {ringed && (
         <g transform={`rotate(${tilt})`} clipPath={`url(#front-${key})`}>

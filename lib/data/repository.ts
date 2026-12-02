@@ -7,6 +7,7 @@ import type {
   Folder,
   Note,
   NoteWithContext,
+  Surface,
   Theme,
   ThemeCounts,
 } from "@/lib/domain/types";
@@ -45,6 +46,10 @@ export interface Repository {
   createTheme(name: string): Promise<Theme>;
   /** Remember where the owner placed a theme's planet on the map. */
   setThemePosition(id: string, x: number, y: number): Promise<void>;
+  /** Change a planet's pattern, and set (data URL) or clear (null) its picture. undefined leaves it. */
+  setThemeLook(id: string, look: { surface: Surface | null; image?: string | null }): Promise<void>;
+  /** The planet picture as a data URL, or null. */
+  getThemeImage(id: string): Promise<string | null>;
   themeCounts(): Promise<ThemeCounts[]>;
 
   // Library

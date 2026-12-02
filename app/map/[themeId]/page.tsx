@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { NoteItem } from "@/components/NoteItem";
+import { PlanetLookForm } from "@/components/map/PlanetLookForm";
 import { ThemeSystem } from "@/components/map/ThemeSystem";
 import { DeleteFolderForm, NewDocForm, NewFolderForm } from "@/components/map/LibraryForms";
 import { getRepository } from "@/lib/data";
@@ -53,6 +54,9 @@ export default async function ThemePage({ params, searchParams }: Params) {
   const path = trail(folders, folderId);
   const isEmpty = childFolders.length === 0 && childDocs.length === 0 && captured.length === 0;
   const placeName = current?.name ?? theme.name;
+  const imageUrl = theme.look.imageStamp
+    ? `/planet/${theme.id}?v=${encodeURIComponent(theme.look.imageStamp)}`
+    : null;
 
   return (
     <>
@@ -91,7 +95,20 @@ export default async function ThemePage({ params, searchParams }: Params) {
               folders={childFolders}
               docs={childDocs}
               capturedCount={captured.length}
+              surface={theme.look.surface}
+              image={imageUrl}
             />
+            {!current && (
+              <details className={styles.captured}>
+                <summary>
+                  <h2 className={styles.h2}>Change this planet&rsquo;s look</h2>
+                  <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" className={styles.chevron}>
+                    <path d="M3 4.5 L6 7.5 L9 4.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                  </svg>
+                </summary>
+                <PlanetLookForm themeId={themeId} hue={hue} surface={theme.look.surface} imageUrl={imageUrl} />
+              </details>
+            )}
           </section>
 
           <div className={styles.side}>

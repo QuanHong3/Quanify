@@ -17,9 +17,21 @@ export interface Theme {
   name: string;
   /** Stable index into the theme colour palette. Assigned once, never reused. */
   colorIndex: number;
-  /** Where the owner dragged the planet on the map (stage units); null until moved. */
+  /** Where the owner dragged the planet, as an offset from the centre planet; null until moved. */
   position: { x: number; y: number } | null;
+  /** How the planet looks. */
+  look: PlanetLook;
   createdAt: string;
+}
+
+export const SURFACES = ["bands", "rock", "storm", "ice"] as const;
+export type Surface = (typeof SURFACES)[number];
+
+export interface PlanetLook {
+  /** A chosen pattern; null lets the planet's id pick one. */
+  surface: Surface | null;
+  /** Set when the owner uploaded a picture; changes with every upload (used to bust caches). */
+  imageStamp: string | null;
 }
 
 export interface Folder {
@@ -88,4 +100,6 @@ export interface ThemeCounts {
   notes: number;
   lessons: number;
   captured: number;
+  /** Words written in this theme's files, lessons and captured notes: how much has been invested in it. */
+  words: number;
 }
