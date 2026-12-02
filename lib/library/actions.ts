@@ -84,6 +84,7 @@ const updateDocSchema = z.object({
   title: z.string().trim().min(1, "A file needs a title.").max(160, "Keep the title under 160 characters."),
   body: z.string().max(100000, "This file is too long to save in one piece."),
   kind: z.enum(["note", "lesson"]),
+  shared: z.boolean(),
 });
 
 export async function saveDoc(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -92,6 +93,7 @@ export async function saveDoc(_prev: FormState, formData: FormData): Promise<For
     title: formData.get("title") ?? "",
     body: formData.get("body") ?? "",
     kind: formData.get("kind") ?? "note",
+    shared: formData.get("shared") === "on",
   });
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const { id: docId, ...patch } = parsed.data;

@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { byTime } from "@/lib/domain/day";
 import { wordCount } from "@/lib/domain/words";
+import { SELF_NAME } from "@/lib/domain/self";
 import type {
   Annotation,
   Day,
@@ -15,7 +16,7 @@ import type {
   ThemeCounts,
 } from "@/lib/domain/types";
 import { SURFACES } from "@/lib/domain/types";
-import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository } from "./repository";
+import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository, type SharedDoc } from "./repository";
 
 type ThemeRow = {
   id: string;
@@ -25,10 +26,11 @@ type ThemeRow = {
   pos_y: number | null;
   surface: string | null;
   image_stamp: string | null;
+  is_self: boolean;
   created_at: string;
 };
 /** Every theme column except the picture, which is read on its own. */
-const THEME_COLS = "id, name, color_index, pos_x, pos_y, surface, image_stamp, created_at";
+const THEME_COLS = "id, name, color_index, pos_x, pos_y, surface, image_stamp, is_self, created_at";
 type FolderRow = { id: string; theme_id: string; parent_id: string | null; name: string; created_at: string };
 type DocRow = {
   id: string;
@@ -54,6 +56,7 @@ const toTheme = (r: ThemeRow): Theme => ({
     surface: (SURFACES as readonly string[]).includes(r.surface ?? "") ? (r.surface as Surface) : null,
     imageStamp: r.image_stamp,
   },
+  isSelf: r.is_self ?? false,
   createdAt: r.created_at,
 });
 const toFolder = (r: FolderRow): Folder => ({
@@ -133,7 +136,7 @@ export class SupabaseRepository implements Repository {
     const existing = must<ThemeRow[]>(await this.db.from("themes").select(THEME_COLS).ilike("name", name));
     const exact = existing.find((t) => t.name.toLowerCase() === name.toLowerCase());
     if (exact) return toTheme(exact);
-    const { count } = await this.db.from("themes").select("id", { count: "exact", head: true });
+    const { count } = await this.db.from("themes").select("id", { count: "exact", head: true }).eq("is_self", false);
     const row = must<ThemeRow>(
       await this.db
         .from("themes")
@@ -142,6 +145,25 @@ export class SupabaseRepository implements Repository {
         .single(),
     );
     return toTheme(row);
+  }
+
+  async selfTheme(): Promise<Theme> {
+    const found = must<ThemeRow | null>(
+      await this.db.from("themes").select(THEME_COLS).eq("is_self", true).maybeSingle(),
+    );
+    if (found) return toTheme(found);
+    const { data, error } = await this.db
+      .from("themes")
+      .insert({ name: SELF_NAME, color_index: -1, is_self: true })
+      .select(THEME_COLS)
+      .single();
+    if (data) return toTheme(data as ThemeRow);
+    // Another request created it first (unique index); read it back.
+    const again = must<ThemeRow | null>(
+      await this.db.from("themes").select(THEME_COLS).eq("is_self", true).maybeSingle(),
+    );
+    if (again) return toTheme(again);
+    throw error ?? new Error("Couldn't create the self theme");
   }
 
   async setThemePosition(id: string, x: number, y: number): Promise<void> {
@@ -255,6 +277,17 @@ export class SupabaseRepository implements Repository {
     );
     if (!row) throw new NotFoundError("File");
     return toDoc(row);
+  }
+
+  async listSharedDocs(): Promise<SharedDoc[]> {
+    const rows = must<Array<DocRow & { themes: { name: string; color_index: number } | null }>>(
+      await this.db.from("docs").select("*, themes(name, color_index)").eq("shared", true).order("updated_at", { ascending: false }),
+    );
+    return rows.map((r) => ({
+      ...toDoc(r),
+      themeName: r.themes?.name ?? "",
+      themeColorIndex: r.themes?.color_index ?? 0,
+    }));
   }
 
   async deleteDoc(id: string): Promise<void> {

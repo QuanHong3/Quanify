@@ -3,6 +3,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { byTime } from "@/lib/domain/day";
 import { wordCount } from "@/lib/domain/words";
+import { SELF_NAME } from "@/lib/domain/self";
 import type {
   Annotation,
   Day,
@@ -15,10 +16,11 @@ import type {
   Theme,
   ThemeCounts,
 } from "@/lib/domain/types";
-import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository } from "./repository";
+import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository, type SharedDoc } from "./repository";
 
 /** A theme as kept on disk: the picture lives with it but is only read on its own. */
-type StoredTheme = Omit<Theme, "position" | "look"> & {
+type StoredTheme = Omit<Theme, "position" | "look" | "isSelf"> & {
+  isSelf?: boolean;
   position?: Theme["position"];
   look?: Theme["look"];
   image?: string | null;
@@ -30,6 +32,7 @@ const publicTheme = (t: StoredTheme): Theme => ({
   colorIndex: t.colorIndex,
   position: t.position ?? null,
   look: t.look ?? { surface: null, imageStamp: null },
+  isSelf: t.isSelf ?? false,
   createdAt: t.createdAt,
 });
 
@@ -92,7 +95,7 @@ export class FileRepository implements Repository {
   private static findOrCreateTheme(store: Store, name: string): StoredTheme {
     const existing = store.themes.find((t) => t.name.toLowerCase() === name.toLowerCase());
     if (existing) return existing;
-    const theme: StoredTheme = { id: randomUUID(), name, colorIndex: store.themes.length, position: null, look: { surface: null, imageStamp: null }, createdAt: new Date().toISOString() };
+    const theme: StoredTheme = { id: randomUUID(), name, colorIndex: store.themes.filter((t) => !t.isSelf).length, position: null, look: { surface: null, imageStamp: null }, createdAt: new Date().toISOString() };
     store.themes.push(theme);
     return theme;
   }
@@ -112,6 +115,17 @@ export class FileRepository implements Repository {
 
   createTheme(name: string): Promise<Theme> {
     return this.mutate((store) => publicTheme(FileRepository.findOrCreateTheme(store, name)));
+  }
+
+  selfTheme(): Promise<Theme> {
+    return this.mutate((store) => {
+      let self = store.themes.find((t) => t.isSelf);
+      if (!self) {
+        self = { id: randomUUID(), name: SELF_NAME, colorIndex: -1, isSelf: true, createdAt: new Date().toISOString() };
+        store.themes.push(self);
+      }
+      return publicTheme(self);
+    });
   }
 
   setThemePosition(id: string, x: number, y: number): Promise<void> {
@@ -220,6 +234,19 @@ export class FileRepository implements Repository {
       Object.assign(doc, patch, { updatedAt: new Date().toISOString() });
       return { ...doc };
     });
+  }
+
+  async listSharedDocs(): Promise<SharedDoc[]> {
+    const store = await this.read();
+    const themes = new Map(store.themes.map((t) => [t.id, t]));
+    return store.docs
+      .filter((d) => d.shared)
+      .sort((a, b) => byTime(b.updatedAt, a.updatedAt))
+      .map((d) => ({
+        ...d,
+        themeName: themes.get(d.themeId)?.name ?? "",
+        themeColorIndex: themes.get(d.themeId)?.colorIndex ?? 0,
+      }));
   }
 
   deleteDoc(id: string): Promise<void> {

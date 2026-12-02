@@ -25,6 +25,8 @@
   --theme-5: #84b47e;
   --theme-6: #d98ea5;
   --theme-7: #bfa77c;
+  /* QUAN, the centre planet: the owner's own notes */
+  --quan: #9fd6f2;
 
   --font: var(--font-jost), system-ui, sans-serif;
   --fs-caps: 0.76rem;

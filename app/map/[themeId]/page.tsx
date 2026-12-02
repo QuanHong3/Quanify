@@ -90,7 +90,7 @@ export default async function ThemePage({ params, searchParams }: Params) {
               key={folderId ?? "root"}
               themeId={themeId}
               centerLabel={placeName}
-              centerKind={current ? "folder" : "theme"}
+              centerKind={current ? "folder" : theme.isSelf ? "self" : "theme"}
               hue={hue}
               folders={childFolders}
               docs={childDocs}
@@ -98,7 +98,7 @@ export default async function ThemePage({ params, searchParams }: Params) {
               surface={theme.look.surface}
               image={imageUrl}
             />
-            {!current && (
+            {!current && !theme.isSelf && (
               <details className={styles.captured}>
                 <summary>
                   <h2 className={styles.h2}>Change this planet&rsquo;s look</h2>
@@ -117,7 +117,13 @@ export default async function ThemePage({ params, searchParams }: Params) {
                 themeId={themeId}
                 folderId={folderId}
                 autoFocus={isEmpty}
-                prompt={isEmpty ? `What do you already know about ${placeName}?` : "What do you want to write down?"}
+                prompt={
+                  isEmpty
+                    ? theme.isSelf && !current
+                      ? "What do you already know about yourself?"
+                      : `What do you already know about ${placeName}?`
+                    : "What do you want to write down?"
+                }
               />
               <div className={styles.folderForm}>
                 <h2 className={styles.h2}>New folder</h2>

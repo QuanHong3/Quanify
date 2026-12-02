@@ -132,6 +132,10 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
               </label>
             ))}
           </fieldset>
+          <label className={styles.share}>
+            <input type="checkbox" name="shared" defaultChecked={doc.shared} />
+            <span>Show in Gallery</span>
+          </label>
           <p
             className={`${styles.status} ${state.error ? styles.error : ""}`}
             role="status"
@@ -180,7 +184,7 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
         {confirmDelete ? (
           <form action={deleteDoc} className={styles.confirm}>
             <input type="hidden" name="id" value={doc.id} />
-            <span>Delete this file for good?</span>
+            <span>Delete this {kind === "lesson" ? "lesson" : "file"} for good?</span>
             <button
               type="button"
               className="btn btn-quiet"
@@ -198,7 +202,7 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
             className="btn btn-quiet"
             onClick={() => setConfirmDelete(true)}
           >
-            Delete file
+            Delete {kind === "lesson" ? "lesson" : "file"}
           </button>
         )}
       </div>

@@ -40,7 +40,6 @@
 .isOpening .backdrop,
 .isOpening .orbit,
 .isOpening .tie,
-.isOpening .me,
 .isOpening .label,
 .isOpening .planet:not([data-opening]) {
   opacity: 0;
@@ -91,15 +90,11 @@
   stroke-opacity: 0.32;
 }
 
-/* ME */
-.clouds {
-  animation: drift 160s linear infinite;
-}
-
-@keyframes drift {
-  to {
-    transform: rotate(360deg);
-  }
+/* QUAN: opens like a planet, but can't be dragged */
+.planet.me {
+  cursor: pointer;
+  animation: none;
+  touch-action: auto;
 }
 
 .meLabel {

@@ -27,5 +27,7 @@ export function clockTime(iso: string): string {
 
 /** CSS custom property holding a theme's hue. */
 export function themeColor(colorIndex: number): string {
+  // The self theme (QUAN) has no place in the cycle: it keeps its own sky blue.
+  if (colorIndex < 0) return "var(--quan)";
   return `var(--theme-${((colorIndex % 8) + 8) % 8})`;
 }

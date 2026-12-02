@@ -51,7 +51,7 @@ export function CaptureForm({ themes, lastThemeId }: { themes: Theme[]; lastThem
       </label>
       <textarea id="note-body" name="body" ref={bodyRef} maxLength={4000} required placeholder="Write it down." />
 
-      <fieldset className={styles.themes}>
+      <fieldset className={styles.fields}>
         <legend className="caps">Theme</legend>
         {themes.map((f) => (
           <label key={f.id} className={styles.chip} style={{ "--hue": themeColor(f.colorIndex) } as React.CSSProperties}>

@@ -161,7 +161,7 @@ export function Planet({
   );
 }
 
-/** ME: a blue, watery planet with drifting clouds and a thin atmosphere. */
+/** QUAN: a blue, watery planet with clouds and a thin atmosphere. */
 export function MePlanet({ r, className, cloudsClassName }: { r: number; className?: string; cloudsClassName?: string }) {
   return (
     <g aria-hidden="true" className={className}>

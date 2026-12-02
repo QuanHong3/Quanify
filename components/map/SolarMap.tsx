@@ -51,7 +51,14 @@ const CHART_ANGLES = [0, 28, 62, 90, 118, 152];
 const OPEN_MS = 950;
 const DRAG_THRESHOLD = 6;
 
-export function SolarMap({ planets }: { planets: MapPlanet[] }) {
+export function SolarMap({
+  planets,
+  self,
+}: {
+  planets: MapPlanet[];
+  /** The self theme behind QUAN. */
+  self: { id: string; description: string };
+}) {
   const router = useRouter();
   const svgRef = useRef<SVGSVGElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -207,7 +214,11 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
     keySave.current = setTimeout(() => save(planet.id, next.x, next.y), 500);
   };
 
-  const target = opening ? placed.find((p) => p.id === opening) : null;
+  const target = !opening
+    ? null
+    : opening === self.id
+      ? { x: CENTER.x, y: CENTER.y, r: ME_R }
+      : placed.find((p) => p.id === opening);
   // Same transform shape at rest and when opening, so the zoom glides straight to the planet.
   const camera = {
     transform: target
@@ -340,16 +351,33 @@ export function SolarMap({ planets }: { planets: MapPlanet[] }) {
             ))}
           </g>
 
-          {/* QUAN, the centre everything turns around */}
-          <g
-            transform={`translate(${CENTER.x} ${CENTER.y})`}
-            className={styles.me}
+          {/* QUAN, the centre everything turns around: the owner's own notes */}
+          <a
+            href={`/map/${self.id}`}
+            className={`${styles.planet} ${styles.me}`}
+            data-opening={opening === self.id || undefined}
+            style={{ "--hue": "var(--quan)" } as React.CSSProperties}
+            aria-label={`Quan, you: ${self.description}`}
+            onClick={(e) => {
+              e.preventDefault();
+              open(self.id);
+            }}
+            onPointerEnter={() => router.prefetch(`/map/${self.id}`)}
+            onFocus={() => router.prefetch(`/map/${self.id}`)}
           >
-            <MePlanet r={ME_R} cloudsClassName={styles.clouds} />
-            <text y={ME_R + 16 + 18 * k} textAnchor="middle" className={styles.meLabel}>
-              QUAN
-            </text>
-          </g>
+            <g transform={`translate(${CENTER.x} ${CENTER.y})`}>
+              <g className={styles.lift}>
+                <circle r={ME_R * 1.7} className={styles.shine} />
+                <g className={styles.body}>
+                  <MePlanet r={ME_R} />
+                </g>
+                <circle r={ME_R + 10} className={styles.halo} />
+              </g>
+              <text y={ME_R + 16 + 18 * k} textAnchor="middle" className={styles.meLabel}>
+                QUAN
+              </text>
+            </g>
+          </a>
 
           {placed.map((p, i) => (
             <a

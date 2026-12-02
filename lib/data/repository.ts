@@ -27,10 +27,14 @@ export interface NewDoc {
   kind: DocKind;
 }
 
+/** A file shown in the public Gallery, with what the page needs about its theme. */
+export type SharedDoc = Doc & { themeName: string; themeColorIndex: number };
+
 export interface DocPatch {
   title?: string;
   body?: string;
   kind?: DocKind;
+  shared?: boolean;
 }
 
 /**
@@ -44,6 +48,8 @@ export interface Repository {
   getTheme(id: string): Promise<Theme | null>;
   /** Returns the existing theme when the name is already taken (case-insensitive). */
   createTheme(name: string): Promise<Theme>;
+  /** The self theme behind the centre planet, created on first use. */
+  selfTheme(): Promise<Theme>;
   /** Remember where the owner placed a theme's planet on the map. */
   setThemePosition(id: string, x: number, y: number): Promise<void>;
   /** Change a planet's pattern, and set (data URL) or clear (null) its picture. undefined leaves it. */
@@ -62,6 +68,8 @@ export interface Repository {
   createDoc(input: NewDoc): Promise<Doc>;
   updateDoc(id: string, patch: DocPatch): Promise<Doc>;
   deleteDoc(id: string): Promise<void>;
+  /** Files the owner chose to show in the public Gallery, newest first, with their theme's name. */
+  listSharedDocs(): Promise<SharedDoc[]>;
 
   // Today
   getDay(day: DayKey): Promise<Day>;

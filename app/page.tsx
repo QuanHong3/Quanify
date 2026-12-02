@@ -31,12 +31,15 @@ function noteProps(note: NoteWithContext) {
 export default async function TodayPage() {
   const repo = getRepository();
   const today = todayKey();
-  const [day, themes, todayNotes, recentDays] = await Promise.all([
+  const self = await repo.selfTheme();
+  const [day, all, todayNotes, recentDays] = await Promise.all([
     repo.getDay(today),
     repo.listThemes(),
     repo.listNotes({ from: today, to: today }),
     repo.listRecentDays(today, LOOK_BACK_DAYS),
   ]);
+  // Quan (notes about yourself) first, then the other themes.
+  const themes = [self, ...all.filter((t) => !t.isSelf)];
   const oldest = recentDays.at(-1)?.day;
   const pastNotes = oldest ? await repo.listNotes({ from: oldest, to: addDays(today, -1) }) : [];
 

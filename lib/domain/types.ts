@@ -21,6 +21,8 @@ export interface Theme {
   position: { x: number; y: number } | null;
   /** How the planet looks. */
   look: PlanetLook;
+  /** The centre planet, QUAN: the owner's notes about themself. Exactly one theme is the self. */
+  isSelf: boolean;
   createdAt: string;
 }
 

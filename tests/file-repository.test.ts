@@ -4,6 +4,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FileRepository } from "@/lib/data/file-repository";
 
+function makeRepo() {
+  return repo();
+}
+
 function repo() {
   return new FileRepository(path.join(mkdtempSync(path.join(tmpdir(), "quanify-")), "db.json"));
 }
@@ -103,5 +107,30 @@ describe("FileRepository library", () => {
     await r.setDirection("2026-12-02", "Move");
     await r.setReflection("2026-12-02", "Moved");
     expect(await r.getDay("2026-12-02")).toMatchObject({ direction: "Move", reflection: "Moved" });
+  });
+});
+
+describe("FileRepository self theme and Gallery", () => {
+  it("creates the self theme once, outside the colour cycle", async () => {
+    const repo = makeRepo();
+    const a = await repo.selfTheme();
+    const b = await repo.selfTheme();
+    expect(a.id).toBe(b.id);
+    expect(a.isSelf).toBe(true);
+    const first = await repo.createTheme("Music");
+    expect(first.colorIndex).toBe(0);
+    expect(first.isSelf).toBe(false);
+  });
+
+  it("lists only shared files in the Gallery, with their theme", async () => {
+    const repo = makeRepo();
+    const theme = await repo.createTheme("Music");
+    const kept = await repo.createDoc({ themeId: theme.id, folderId: null, title: "Private", kind: "note" });
+    const shown = await repo.createDoc({ themeId: theme.id, folderId: null, title: "Public", kind: "lesson" });
+    await repo.updateDoc(shown.id, { shared: true });
+    const shared = await repo.listSharedDocs();
+    expect(shared.map((d) => d.title)).toEqual(["Public"]);
+    expect(shared[0].themeName).toBe("Music");
+    expect(shared.some((d) => d.id === kept.id)).toBe(false);
   });
 });

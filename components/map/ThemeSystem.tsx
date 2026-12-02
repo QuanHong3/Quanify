@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { Doc, Folder } from "@/lib/domain/types";
 import { ringSlots } from "@/lib/map/layout";
 import type { Surface } from "@/lib/domain/types";
-import { Planet, PlanetDefs, starPath } from "./Planet";
+import { MePlanet, Planet, PlanetDefs, starPath } from "./Planet";
 import styles from "./ThemeSystem.module.css";
 
 interface Props {
   themeId: string;
   centerLabel: string;
-  centerKind: "theme" | "folder";
+  centerKind: "theme" | "folder" | "self";
   hue: string;
   folders: Folder[];
   docs: Doc[];
@@ -47,7 +47,7 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
   const folderSlots = ringSlots(folders.length, C, C, innerR);
   const docSlots = ringSlots(docs.length, C, C, outerR, folders.length ? Math.PI / Math.max(docs.length, 1) : 0);
   const dust = ringSlots(Math.min(capturedCount, 120), C, C, dustR, 0.07);
-  const centerR = centerKind === "theme" ? 66 : 48;
+  const centerR = centerKind === "folder" ? 48 : 66;
   let i = 0;
 
   const unfold = (x: number, y: number) =>
@@ -71,7 +71,13 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
         <circle key={k} cx={d.x} cy={d.y} r={2.2} style={{ fill: hue, opacity: 0.7 }} aria-hidden="true" />
       ))}
 
-      {centerKind === "theme" ? (
+      {centerKind === "self" ? (
+        <g transform={`translate(${C} ${C})`}>
+          <g className={styles.arrive}>
+            <MePlanet r={centerR} />
+          </g>
+        </g>
+      ) : centerKind === "theme" ? (
         <g transform={`translate(${C} ${C})`}>
           <g className={styles.arrive}>
             <Planet id={themeId} r={centerR} hue={hue} surface={surface} image={image} />

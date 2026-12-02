@@ -181,7 +181,7 @@ A thin top bar: diamond + QUANIFY wordmark left, quiet buttons right, hairline u
 
 ### Map: system view (signature)
 A solar system on a 1200x860 stage that zooms out (labels keep their size) as more orbits are added, drawn by the owner's request after a space-game star chart (structure and feel only, all art original):
-- **QUAN** in the centre: a blue, watery planet (ocean gradient, noise shallows, slowly drifting clouds, thin atmosphere), labelled QUAN in quan-sky (`#9fd6f2`) chart caps. The one place blue appears that is not a theme hue.
+- **QUAN** in the centre: a blue, watery planet (ocean gradient, noise shallows, clouds, thin atmosphere). It is a link like every planet: it opens the self theme "Quan" (the owner's notes about themself; first chip on Today, first row in the theme list, hue `--quan`). It can't be dragged; labelled QUAN in quan-sky (`#9fd6f2`) chart caps. The one place blue appears that is not a theme hue.
 - **Theme planets**, one per orbit: the n-th theme (creation order) sits alone on orbit 180 + 48n, turned a golden angle from the one before. Orbits are tilted (ellipses 0.7 as tall as wide), dotted, and each planet has a hairline in its hue tying it to the centre. Labels sit on the outer side: above planets in the upper half, below in the lower half.
 - **Size shows investment:** words written in the theme plus 25 per note, file or lesson. Sizes are relative to the theme with the most, inside a fixed range: radius 16 (empty) to 46 (the most), always smaller than QUAN (64); area grows evenly across the range. No numbers are shown.
 - **Surfaces** are generated from noise seeded by the theme id: bands, rock, storm or ice, some ringed. Same planet every visit, never copied art. On a theme's page, "Change this planet's look" lets the owner pick the pattern or upload their own picture (cropped square and shrunk to 384px in the browser, served from /planet/[id], private).
@@ -196,6 +196,11 @@ A plain list of themes with counts sits under the chart.
 The theme planet in the centre; its folders as small ringed bodies on the inner ring; its files (diamonds) and lessons (four-point stars outlined in ink) on the outer ring; notes captured on Today as dust on a dotted far ring. Every node is a link. When a theme or folder opens, its nodes unfold out from the centre (760ms, staggered 35ms, ease-out; instant with reduced motion).
 
 ### Editor
+A "Show in Gallery" switch in the toolbar (off by default) publishes the file to the public Gallery; it saves with autosave.
+
+### Gallery
+Public reading page: header with the wordmark, then shared files newest first, each with its theme (diamond in hue), kind and date in chart caps, a light title and the body at 1.05rem/1.7, max 68ch. The owner sees a note that this is the visitors' view and a "Back to your space" link.
+
 Autosaves about a second after typing stops, when the tab is hidden and when leaving the page; it never asks before leaving. A sticky toolbar (File / Lesson switch, save status, Save), a large light title on a hairline, and an open writing area with no box, 1.08rem/1.7, max 70ch. Ctrl/Cmd+S saves at once.
 
 ### Today orbit (signature)
