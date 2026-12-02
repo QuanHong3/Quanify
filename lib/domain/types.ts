@@ -66,6 +66,21 @@ export interface Doc {
   updatedAt: string;
 }
 
+/** Something in the Library a connection can point at. */
+export type NodeKind = "theme" | "folder" | "doc";
+export interface NodeRef {
+  kind: NodeKind;
+  id: string;
+}
+
+/** A line the owner drew between two things: themes, folders or files. Undirected. */
+export interface Connection {
+  id: string;
+  a: NodeRef;
+  b: NodeRef;
+  createdAt: string;
+}
+
 /** A note captured on Today. Sealed once its day has passed. */
 export interface Note {
   id: string;

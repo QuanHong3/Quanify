@@ -150,6 +150,21 @@
   stroke-opacity: 0.32;
 }
 
+/* A line the owner drew between two themes: curved, warm, clearly not a tie */
+.link {
+  fill: none;
+  stroke: var(--star);
+  stroke-width: calc(1.6px * var(--k, 1));
+  stroke-opacity: 0.75;
+  stroke-dasharray: calc(6px * var(--k, 1)) calc(5px * var(--k, 1));
+  stroke-linecap: round;
+  transition: opacity 600ms var(--ease-out);
+}
+
+.isOpening .link {
+  opacity: 0;
+}
+
 /* QUAN: opens like a planet, but can't be dragged */
 .planet.me {
   cursor: pointer;

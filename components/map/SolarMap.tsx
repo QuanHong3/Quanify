@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { moveTheme } from "@/lib/library/actions";
 import type { Surface } from "@/lib/domain/types";
+import { arcAround, arcPath } from "@/lib/map/arc";
 import { ME_R, TILT, clampOffset, orbitDistance, stageFor } from "@/lib/map/layout";
 import { MePlanet, Planet, PlanetDefs } from "./Planet";
 import styles from "./SolarMap.module.css";
@@ -58,8 +59,11 @@ export function SolarMap({
   planets,
   self,
   readOnly = false,
+  links = [],
 }: {
   planets: MapPlanet[];
+  /** Connections the owner drew, as pairs of theme ids (the self theme means QUAN). */
+  links?: { a: string; b: string }[];
   /** Visitors can look and open, but not move planets. */
   readOnly?: boolean;
   /** The self theme behind QUAN. */
@@ -358,6 +362,23 @@ export function SolarMap({
                 style={{ stroke: p.hue }}
               />
             ))}
+          </g>
+
+          {/* Connections the owner drew between themes */}
+          <g aria-hidden="true">
+            {links.map(({ a, b }) => {
+              const at = (id: string) =>
+                id === self.id ? { x: CENTER.x, y: CENTER.y } : placed.find((p) => p.id === id);
+              const pa = at(a);
+              const pb = at(b);
+              if (!pa || !pb) return null;
+              // Lines between two planets bow around QUAN rather than running behind it.
+              const d =
+                a === self.id || b === self.id
+                  ? arcPath(pa.x, pa.y, pb.x, pb.y)
+                  : arcAround(pa.x, pa.y, pb.x, pb.y, CENTER.x, CENTER.y, ME_R + 30 * k);
+              return <path key={`link-${a}-${b}`} d={d} className={styles.link} />;
+            })}
           </g>
 
           {/* QUAN, the centre everything turns around: the owner's own notes */}

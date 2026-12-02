@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { Doc, Folder } from "@/lib/domain/types";
+import type { ViewPoint } from "@/lib/library/tree";
+import { arcAround, arcPath } from "@/lib/map/arc";
 import { ringSlots } from "@/lib/map/layout";
 import type { Surface } from "@/lib/domain/types";
 import { MePlanet, Planet, PlanetDefs, starPath } from "./Planet";
@@ -16,6 +18,8 @@ interface Props {
   capturedCount: number;
   surface?: Surface | null;
   image?: string | null;
+  /** Connections the owner drew, resolved to what is drawn in this view. */
+  links?: { a: ViewPoint; b: ViewPoint }[];
 }
 
 const SIZE = 640;
@@ -40,7 +44,7 @@ function labelPlacement(angle: number) {
  * inner ring, its files and lessons on the outer ring, captured notes as dust.
  * Every node is a link. Nodes unfold from the centre when the view opens.
  */
-export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, docs, capturedCount, surface = null, image = null }: Props) {
+export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, docs, capturedCount, surface = null, image = null, links = [] }: Props) {
   const innerR = 150;
   const outerR = folders.length ? 238 : 170;
   const dustR = 285;
@@ -49,6 +53,12 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
   const dust = ringSlots(Math.min(capturedCount, 120), C, C, dustR, 0.07);
   const centerR = centerKind === "folder" ? 48 : 66;
   let i = 0;
+
+  const pointOf = (v: ViewPoint) => {
+    if (v.kind === "center") return { x: C, y: C };
+    const k = v.kind === "folder" ? folders.findIndex((f) => f.id === v.id) : docs.findIndex((d) => d.id === v.id);
+    return k < 0 ? null : (v.kind === "folder" ? folderSlots : docSlots)[k];
+  };
 
   const unfold = (x: number, y: number) =>
     ({ "--dx": `${C - x}px`, "--dy": `${C - y}px`, "--i": i++ }) as React.CSSProperties;
@@ -74,6 +84,19 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
       {dust.map((d, k) => (
         <circle key={k} cx={d.x} cy={d.y} r={2.2} style={{ fill: hue, opacity: 0.7 }} aria-hidden="true" />
       ))}
+
+      {/* Connections the owner drew between things in this view */}
+      <g aria-hidden="true">
+        {links.map(({ a, b }, n) => {
+          const pa = pointOf(a);
+          const pb = pointOf(b);
+          if (!pa || !pb) return null;
+          // A line to the centre goes straight in; others bow around the centre body.
+          const centered = a.kind === "center" || b.kind === "center";
+          const d = centered ? arcPath(pa.x, pa.y, pb.x, pb.y, 0.22) : arcAround(pa.x, pa.y, pb.x, pb.y, C, C, centerR + 28);
+          return <path key={n} d={d} className={styles.link} />;
+        })}
+      </g>
 
       {centerKind === "self" ? (
         <g transform={`translate(${C} ${C})`}>

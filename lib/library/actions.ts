@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isOwner, requireOwner } from "@/lib/auth/owner";
 import { getRepository } from "@/lib/data";
-import { FolderNotEmptyError, ThemeNameTakenError } from "@/lib/data/repository";
+import { FolderNotEmptyError, InvalidMoveError, ThemeNameTakenError } from "@/lib/data/repository";
+import { loadLibrary, parseRef } from "@/lib/library/everything";
 import type { FormState } from "@/lib/today/actions";
 import { SURFACES } from "@/lib/domain/types";
 
@@ -108,6 +109,68 @@ export async function editFolder(_prev: FormState, formData: FormData): Promise<
   }
   revalidatePath("/", "layout");
   return { ok: true, error: null, stamp: Date.now() };
+}
+
+/**
+ * Move a folder: `to` is "theme:<id>" (the theme's top level), "folder:<id>"
+ * (inside that folder) or "new-theme" (the folder becomes a theme of its own).
+ */
+export async function moveFolder(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
+  const folderId = id.safeParse(formData.get("id"));
+  if (!folderId.success) return fail("That folder couldn't be found.");
+  const to = formData.get("to");
+  const repo = getRepository();
+  let destination: string;
+  try {
+    if (to === "new-theme") {
+      const theme = await repo.folderToTheme(folderId.data);
+      destination = `/map/${theme.id}`;
+    } else {
+      const target = parseRef(to);
+      if (!target || target.kind === "doc") return fail("Choose where the folder should go.");
+      if (target.kind === "theme") {
+        await repo.moveFolder(folderId.data, { themeId: target.id, parentId: null });
+        destination = `/map/${target.id}?folder=${folderId.data}`;
+      } else {
+        const parent = (await loadLibrary(repo)).folders.find((f) => f.id === target.id);
+        if (!parent) return fail("That folder couldn't be found.");
+        const moved = await repo.moveFolder(folderId.data, { themeId: parent.themeId, parentId: parent.id });
+        destination = `/map/${parent.themeId}?folder=${moved.id}`;
+      }
+    }
+  } catch (err) {
+    if (err instanceof ThemeNameTakenError) return fail("A theme with this folder's name already exists. Rename the folder first.");
+    if (err instanceof InvalidMoveError) return fail("A folder can't go inside itself or one of its own folders.");
+    return fail("The folder couldn't be moved. Try again.");
+  }
+  revalidatePath("/", "layout");
+  redirect(destination);
+}
+
+/** Draw a connection between two things in the Library. */
+export async function connect(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
+  const a = parseRef(formData.get("from"));
+  const b = parseRef(formData.get("to"));
+  if (!a) return fail("That couldn't be found.");
+  if (!b) return fail("Choose something to connect to.");
+  if (a.kind === b.kind && a.id === b.id) return fail("Choose something other than this.");
+  try {
+    await getRepository().createConnection(a, b);
+  } catch {
+    return fail("The connection couldn't be made. Try again.");
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, error: null, stamp: Date.now() };
+}
+
+export async function disconnect(formData: FormData): Promise<void> {
+  await requireOwner();
+  const connectionId = id.safeParse(formData.get("id"));
+  if (!connectionId.success) return;
+  await getRepository().deleteConnection(connectionId.data);
+  revalidatePath("/", "layout");
 }
 
 const newDocSchema = z.object({

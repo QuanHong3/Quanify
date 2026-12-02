@@ -5,6 +5,8 @@ import { isOwner } from "@/lib/auth/owner";
 import { NewThemeForm } from "@/components/map/NewThemeForm";
 import { SolarMap, type MapPlanet } from "@/components/map/SolarMap";
 import { getRepository } from "@/lib/data";
+import { loadLibrary } from "@/lib/library/everything";
+import { locate } from "@/lib/library/tree";
 import { themeColor } from "@/lib/domain/format";
 import { defaultOffset, investment, relativeRadii } from "@/lib/map/layout";
 import styles from "./map.module.css";
@@ -42,6 +44,19 @@ export default async function MapPage() {
   ]);
   const themes = all.filter((t) => !t.isSelf);
   const countOf = new Map(counts.map((c) => [c.themeId, c]));
+
+  // Connections between things in different themes become lines between their planets.
+  const lib = await loadLibrary(repo);
+  const seen = new Set<string>();
+  const links = lib.connections.flatMap((c) => {
+    const a = locate(c.a, lib.folders, lib.docs)?.themeId;
+    const b = locate(c.b, lib.folders, lib.docs)?.themeId;
+    if (!a || !b || a === b) return [];
+    const pair = [a, b].sort().join("|");
+    if (seen.has(pair)) return [];
+    seen.add(pair);
+    return [{ a, b }];
+  });
 
   // Default slots follow creation order, so adding to a theme never moves a planet.
   const byAge = [...themes].sort(
@@ -84,6 +99,7 @@ export default async function MapPage() {
             <SolarMap
               readOnly={!owner}
               planets={planets}
+              links={links}
               self={{
                 id: self.id,
                 description: describe(countOf.get(self.id) ?? NONE),

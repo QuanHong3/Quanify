@@ -6,6 +6,8 @@ import { isOwner } from "@/lib/auth/owner";
 import { wordCount } from "@/lib/domain/words";
 import { DocEditor } from "@/components/DocEditor";
 import { getRepository } from "@/lib/data";
+import { Connections } from "@/components/map/Connections";
+import { loadLibrary } from "@/lib/library/everything";
 import { clockTime, shortDate, themeColor } from "@/lib/domain/format";
 import { dayKeyFor } from "@/lib/domain/day";
 import styles from "./doc.module.css";
@@ -94,6 +96,9 @@ export default async function DocPage({ params }: Params) {
             )}
           </article>
         )}
+        <div className={styles.connections}>
+          <Connections here={{ kind: "doc", id: doc.id }} lib={await loadLibrary(repo)} owner={owner} />
+        </div>
       </main>
     </>
   );

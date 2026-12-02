@@ -15,7 +15,11 @@ import {
 import { getRepository } from "@/lib/data";
 import { clockTime, shortDate, themeColor } from "@/lib/domain/format";
 import { dayKeyFor } from "@/lib/domain/day";
-import type { Folder } from "@/lib/domain/types";
+import type { Folder, NodeRef } from "@/lib/domain/types";
+import { Connections } from "@/components/map/Connections";
+import { MoveFolderForm, type Choice } from "@/components/map/PlaceForms";
+import { allPlaces, loadLibrary } from "@/lib/library/everything";
+import { subtreeIds, viewPoint } from "@/lib/library/tree";
 import styles from "./theme.module.css";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +81,40 @@ export default async function ThemePage({ params, searchParams }: Params) {
   const imageUrl = theme.look.imageStamp
     ? `/planet/${theme.id}?v=${encodeURIComponent(theme.look.imageStamp)}`
     : null;
+
+  // Connections, drawn between whatever shows them in this view.
+  const lib = await loadLibrary(repo);
+  const view = { themeId, folderId };
+  const seen = new Set<string>();
+  const links = lib.connections.flatMap((c) => {
+    const a = viewPoint(c.a, view, lib.folders, lib.docs);
+    const b = viewPoint(c.b, view, lib.folders, lib.docs);
+    if (!a || !b) return [];
+    const ka = a.kind === "center" ? "center" : `${a.kind}:${a.id}`;
+    const kb = b.kind === "center" ? "center" : `${b.kind}:${b.id}`;
+    const pair = [ka, kb].sort().join("|");
+    if (ka === kb || seen.has(pair)) return [];
+    seen.add(pair);
+    return [{ a, b }];
+  });
+  const here: NodeRef = current ? { kind: "folder", id: current.id } : { kind: "theme", id: themeId };
+
+  // Where this folder can move: the top of any theme, or into any folder outside itself.
+  const moveChoices: Choice[] = [];
+  if (owner && current) {
+    const inside = subtreeIds(lib.folders, current.id);
+    for (const p of allPlaces(lib)) {
+      if (p.ref.kind === "doc" || inside.has(p.ref.id)) continue;
+      const alreadyHere = p.ref.kind === "theme" ? !current.parentId && p.ref.id === themeId : p.ref.id === current.parentId;
+      if (alreadyHere) continue;
+      const path = [...p.where.split(" / ").slice(1), p.name].join(" / ");
+      moveChoices.push({
+        value: p.key,
+        label: p.ref.kind === "theme" ? `${p.name} (top level)` : `Inside ${path}`,
+        group: p.themeName,
+      });
+    }
+  }
 
   return (
     <>
@@ -156,6 +194,7 @@ export default async function ThemePage({ params, searchParams }: Params) {
               capturedCount={captured.length}
               surface={theme.look.surface}
               image={imageUrl}
+              links={links}
             />
             {owner && !current && !theme.isSelf && (
               <details className={styles.captured}>
@@ -364,6 +403,31 @@ export default async function ThemePage({ params, searchParams }: Params) {
                   </ul>
                 </details>
               </section>
+            )}
+
+            <Connections here={here} lib={lib} owner={owner} />
+
+            {owner && current && (
+              <details className={`${styles.captured} ${styles.danger}`}>
+                <summary>
+                  <h2 className={styles.h2}>Move this folder</h2>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 12 12"
+                    width="12"
+                    height="12"
+                    className={styles.chevron}
+                  >
+                    <path
+                      d="M3 4.5 L6 7.5 L9 4.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                    />
+                  </svg>
+                </summary>
+                <MoveFolderForm key={current.id} id={current.id} name={current.name} choices={moveChoices} />
+              </details>
             )}
 
             {owner && current && (

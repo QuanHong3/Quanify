@@ -1,0 +1,51 @@
+.form {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.label {
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.form select {
+  width: 100%;
+  min-height: 44px;
+  background: var(--void-sunk);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: var(--s-2) var(--s-3);
+  transition: border-color 160ms var(--ease-out);
+}
+
+.form select:hover {
+  border-color: rgba(160, 196, 202, 0.5);
+}
+
+.form select:focus-visible {
+  outline: none;
+  border-color: var(--star);
+}
+
+/* The open list is drawn by the browser; keep it readable on the dark theme */
+.form select option,
+.form select optgroup {
+  background: var(--void-raised);
+  color: var(--ink);
+}
+
+.inline {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s-2);
+  align-items: center;
+}
+
+@media (max-width: 480px) {
+  .inline {
+    grid-template-columns: 1fr;
+  }
+}

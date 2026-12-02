@@ -6,20 +6,25 @@ import { wordCount } from "@/lib/domain/words";
 import { SELF_NAME } from "@/lib/domain/self";
 import type {
   Annotation,
+  Connection,
   Day,
   DayKey,
   Doc,
   Folder,
+  NodeRef,
   Note,
   NoteWithContext,
   Surface,
   Theme,
   ThemeCounts,
 } from "@/lib/domain/types";
+import { subtreeIds } from "@/lib/library/tree";
 import {
   FolderNotEmptyError,
+  InvalidMoveError,
   NotFoundError,
   ThemeNameTakenError,
+  sameRef,
   type DocPatch,
   type NewDoc,
   type NewNote,
@@ -55,9 +60,15 @@ interface Store {
   notes: Note[];
   annotations: Annotation[];
   days: Day[];
+  connections: Connection[];
 }
 
-const EMPTY: Store = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [] };
+const EMPTY: Store = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [], connections: [] };
+
+/** Drop every connection that touches one of these nodes. */
+function unlink(store: Store, gone: (ref: NodeRef) => boolean) {
+  store.connections = store.connections.filter((c) => !gone(c.a) && !gone(c.b));
+}
 
 const blankDay = (day: DayKey): Day => ({ day, direction: null, reflection: null, updatedAt: null });
 
@@ -229,6 +240,58 @@ export class FileRepository implements Repository {
         throw new FolderNotEmptyError();
       }
       store.folders = store.folders.filter((f) => f.id !== id);
+      unlink(store, (r) => r.kind === "folder" && r.id === id);
+    });
+  }
+
+  moveFolder(id: string, to: { themeId: string; parentId: string | null }): Promise<Folder> {
+    return this.mutate((store) => {
+      const folder = store.folders.find((f) => f.id === id);
+      if (!folder) throw new NotFoundError("Folder");
+      if (!store.themes.some((t) => t.id === to.themeId)) throw new NotFoundError("Theme");
+      const inside = subtreeIds(store.folders, id);
+      if (to.parentId) {
+        const parent = store.folders.find((f) => f.id === to.parentId);
+        if (!parent || parent.themeId !== to.themeId) throw new NotFoundError("Folder");
+        if (inside.has(parent.id)) throw new InvalidMoveError();
+      }
+      folder.parentId = to.parentId;
+      for (const f of store.folders) if (inside.has(f.id)) f.themeId = to.themeId;
+      for (const d of store.docs) if (d.folderId && inside.has(d.folderId)) d.themeId = to.themeId;
+      return { ...folder };
+    });
+  }
+
+  folderToTheme(id: string): Promise<Theme> {
+    return this.mutate((store) => {
+      const folder = store.folders.find((f) => f.id === id);
+      if (!folder) throw new NotFoundError("Folder");
+      if (store.themes.some((t) => t.name.toLowerCase() === folder.name.toLowerCase())) throw new ThemeNameTakenError();
+      const theme = FileRepository.findOrCreateTheme(store, folder.name);
+      theme.description = folder.description;
+      const inside = subtreeIds(store.folders, id);
+      for (const f of store.folders) {
+        if (!inside.has(f.id)) continue;
+        f.themeId = theme.id;
+        if (f.parentId === id) f.parentId = null;
+      }
+      for (const d of store.docs) {
+        if (!d.folderId || !inside.has(d.folderId)) continue;
+        d.themeId = theme.id;
+        if (d.folderId === id) d.folderId = null;
+      }
+      store.folders = store.folders.filter((f) => f.id !== id);
+      // Lines drawn to the folder now go to the new theme.
+      for (const c of store.connections) {
+        for (const end of [c.a, c.b]) {
+          if (end.kind === "folder" && end.id === id) {
+            end.kind = "theme";
+            end.id = theme.id;
+          }
+        }
+      }
+      store.connections = store.connections.filter((c) => !sameRef(c.a, c.b));
+      return publicTheme(theme);
     });
   }
 
@@ -291,6 +354,39 @@ export class FileRepository implements Repository {
     return this.mutate((store) => {
       if (!store.docs.some((d) => d.id === id)) throw new NotFoundError("File");
       store.docs = store.docs.filter((d) => d.id !== id);
+      unlink(store, (r) => r.kind === "doc" && r.id === id);
+    });
+  }
+
+  // Connections
+
+  async listConnections(): Promise<Connection[]> {
+    const { connections } = await this.read();
+    return [...connections].sort((x, y) => byTime(x.createdAt, y.createdAt));
+  }
+
+  createConnection(a: NodeRef, b: NodeRef): Promise<Connection> {
+    return this.mutate((store) => {
+      const exists = (r: NodeRef) =>
+        r.kind === "theme"
+          ? store.themes.some((t) => t.id === r.id)
+          : r.kind === "folder"
+            ? store.folders.some((f) => f.id === r.id)
+            : store.docs.some((d) => d.id === r.id);
+      if (!exists(a) || !exists(b)) throw new NotFoundError("Connection end");
+      const found = store.connections.find(
+        (c) => (sameRef(c.a, a) && sameRef(c.b, b)) || (sameRef(c.a, b) && sameRef(c.b, a)),
+      );
+      if (found) return { ...found };
+      const connection: Connection = { id: randomUUID(), a: { ...a }, b: { ...b }, createdAt: new Date().toISOString() };
+      store.connections.push(connection);
+      return connection;
+    });
+  }
+
+  deleteConnection(id: string): Promise<void> {
+    return this.mutate((store) => {
+      store.connections = store.connections.filter((c) => c.id !== id);
     });
   }
 

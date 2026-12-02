@@ -1,16 +1,21 @@
 import type {
   Annotation,
+  Connection,
   Day,
   DayKey,
   Doc,
   DocKind,
   Folder,
+  NodeRef,
   Note,
   NoteWithContext,
   Surface,
   Theme,
   ThemeCounts,
 } from "@/lib/domain/types";
+
+/** Two refs point at the same thing. */
+export const sameRef = (x: NodeRef, y: NodeRef) => x.kind === y.kind && x.id === y.id;
 
 export interface NewNote {
   day: DayKey;
@@ -73,6 +78,18 @@ export interface Repository {
   updateFolder(id: string, patch: PlacePatch): Promise<Folder>;
   /** Only empty folders can be deleted. */
   deleteFolder(id: string): Promise<void>;
+  /**
+   * Move a folder, with everything inside it, to the top of a theme (parentId null)
+   * or into another folder. Throws InvalidMoveError when the target is the folder
+   * itself or one of its own subfolders.
+   */
+  moveFolder(id: string, to: { themeId: string; parentId: string | null }): Promise<Folder>;
+  /**
+   * Turn a folder into a new theme with the same name and description. Everything
+   * inside it moves to the new theme's top level and its connections follow it.
+   * Throws ThemeNameTakenError when a theme already has that name.
+   */
+  folderToTheme(id: string): Promise<Theme>;
   listDocs(themeId: string): Promise<Doc[]>;
   getDoc(id: string): Promise<Doc | null>;
   createDoc(input: NewDoc): Promise<Doc>;
@@ -80,6 +97,12 @@ export interface Repository {
   deleteDoc(id: string): Promise<void>;
   /** Files the owner chose to show in the public Gallery, newest first, with their theme's name. */
   listSharedDocs(): Promise<SharedDoc[]>;
+
+  // Connections
+  listConnections(): Promise<Connection[]>;
+  /** Returns the existing connection when the two are already connected (either way round). */
+  createConnection(a: NodeRef, b: NodeRef): Promise<Connection>;
+  deleteConnection(id: string): Promise<void>;
 
   // Today
   getDay(day: DayKey): Promise<Day>;
@@ -106,6 +129,13 @@ export class ThemeNameTakenError extends Error {
   constructor() {
     super("Another theme already has that name.");
     this.name = "ThemeNameTakenError";
+  }
+}
+
+export class InvalidMoveError extends Error {
+  constructor() {
+    super("A folder can't move into itself or one of its own folders.");
+    this.name = "InvalidMoveError";
   }
 }
 

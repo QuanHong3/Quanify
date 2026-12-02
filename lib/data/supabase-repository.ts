@@ -4,11 +4,14 @@ import { wordCount } from "@/lib/domain/words";
 import { SELF_NAME } from "@/lib/domain/self";
 import type {
   Annotation,
+  Connection,
   Day,
   DayKey,
   Doc,
   DocKind,
   Folder,
+  NodeKind,
+  NodeRef,
   Note,
   NoteWithContext,
   Surface,
@@ -16,8 +19,10 @@ import type {
   ThemeCounts,
 } from "@/lib/domain/types";
 import { SURFACES } from "@/lib/domain/types";
+import { subtreeIds } from "@/lib/library/tree";
 import {
   FolderNotEmptyError,
+  InvalidMoveError,
   NotFoundError,
   ThemeNameTakenError,
   type DocPatch,
@@ -64,6 +69,13 @@ type DocRow = {
 type NoteRow = { id: string; theme_id: string; day: string; body: string; shared: boolean; created_at: string };
 type AnnotationRow = { id: string; note_id: string; day: string; body: string; created_at: string };
 type DayRow = { day: string; direction: string | null; reflection: string | null; updated_at: string | null };
+type ConnectionRow = { id: string; a_kind: NodeKind; a_id: string; b_kind: NodeKind; b_id: string; created_at: string };
+const toConnection = (r: ConnectionRow): Connection => ({
+  id: r.id,
+  a: { kind: r.a_kind, id: r.a_id },
+  b: { kind: r.b_kind, id: r.b_id },
+  createdAt: r.created_at,
+});
 
 const toTheme = (r: ThemeRow): Theme => ({
   id: r.id,
@@ -295,6 +307,52 @@ export class SupabaseRepository implements Repository {
     ]);
     if ((children.count ?? 0) > 0 || (docs.count ?? 0) > 0) throw new FolderNotEmptyError();
     must(await this.db.from("folders").delete().eq("id", id));
+    await this.unlink("folder", id);
+  }
+
+  async moveFolder(id: string, to: { themeId: string; parentId: string | null }): Promise<Folder> {
+    const folder = must<FolderRow | null>(await this.db.from("folders").select("*").eq("id", id).maybeSingle());
+    if (!folder) throw new NotFoundError("Folder");
+    const theme = must<{ id: string } | null>(await this.db.from("themes").select("id").eq("id", to.themeId).maybeSingle());
+    if (!theme) throw new NotFoundError("Theme");
+    const all = must<FolderRow[]>(await this.db.from("folders").select("*").eq("theme_id", folder.theme_id));
+    const inside = [...subtreeIds(all.map(toFolder), id)];
+    if (to.parentId) {
+      const parent = must<FolderRow | null>(
+        await this.db.from("folders").select("*").eq("id", to.parentId).eq("theme_id", to.themeId).maybeSingle(),
+      );
+      if (!parent) throw new NotFoundError("Folder");
+      if (inside.includes(parent.id)) throw new InvalidMoveError();
+    }
+    // Not atomic: the folder is re-parented last, so a half-done move still leaves a valid tree.
+    if (to.themeId !== folder.theme_id) {
+      must(await this.db.from("docs").update({ theme_id: to.themeId }).in("folder_id", inside));
+      must(await this.db.from("folders").update({ theme_id: to.themeId }).in("id", inside));
+    }
+    const row = must<FolderRow>(
+      await this.db.from("folders").update({ parent_id: to.parentId }).eq("id", id).select().single(),
+    );
+    return toFolder(row);
+  }
+
+  async folderToTheme(id: string): Promise<Theme> {
+    const folder = must<FolderRow | null>(await this.db.from("folders").select("*").eq("id", id).maybeSingle());
+    if (!folder) throw new NotFoundError("Folder");
+    const same = must<{ name: string }[]>(await this.db.from("themes").select("name").ilike("name", folder.name));
+    if (same.some((t) => t.name.toLowerCase() === folder.name.toLowerCase())) throw new ThemeNameTakenError();
+    const created = await this.createTheme(folder.name);
+    const theme = await this.updateTheme(created.id, { description: folder.description });
+    const all = must<FolderRow[]>(await this.db.from("folders").select("*").eq("theme_id", folder.theme_id));
+    const inside = [...subtreeIds(all.map(toFolder), id)];
+    must(await this.db.from("docs").update({ theme_id: theme.id }).in("folder_id", inside));
+    must(await this.db.from("docs").update({ folder_id: null }).eq("folder_id", id));
+    must(await this.db.from("folders").update({ theme_id: theme.id }).in("id", inside));
+    must(await this.db.from("folders").update({ parent_id: null }).eq("parent_id", id));
+    // Lines drawn to the folder now go to the new theme.
+    must(await this.db.from("connections").update({ a_kind: "theme", a_id: theme.id }).eq("a_kind", "folder").eq("a_id", id));
+    must(await this.db.from("connections").update({ b_kind: "theme", b_id: theme.id }).eq("b_kind", "folder").eq("b_id", id));
+    must(await this.db.from("folders").delete().eq("id", id));
+    return theme;
   }
 
   async listDocs(themeId: string): Promise<Doc[]> {
@@ -349,6 +407,53 @@ export class SupabaseRepository implements Repository {
 
   async deleteDoc(id: string): Promise<void> {
     must(await this.db.from("docs").delete().eq("id", id));
+    await this.unlink("doc", id);
+  }
+
+  // Connections
+
+  /** Drop every connection that touches this node. */
+  private async unlink(kind: NodeKind, id: string): Promise<void> {
+    must(
+      await this.db
+        .from("connections")
+        .delete()
+        .or(`and(a_kind.eq.${kind},a_id.eq.${id}),and(b_kind.eq.${kind},b_id.eq.${id})`),
+    );
+  }
+
+  async listConnections(): Promise<Connection[]> {
+    return must<ConnectionRow[]>(await this.db.from("connections").select("*").order("created_at")).map(toConnection);
+  }
+
+  async createConnection(a: NodeRef, b: NodeRef): Promise<Connection> {
+    const table = { theme: "themes", folder: "folders", doc: "docs" } as const;
+    for (const r of [a, b]) {
+      const row = must<{ id: string } | null>(await this.db.from(table[r.kind]).select("id").eq("id", r.id).maybeSingle());
+      if (!row) throw new NotFoundError("Connection end");
+    }
+    const existing = must<ConnectionRow[]>(
+      await this.db
+        .from("connections")
+        .select("*")
+        .or(
+          `and(a_kind.eq.${a.kind},a_id.eq.${a.id},b_kind.eq.${b.kind},b_id.eq.${b.id}),` +
+            `and(a_kind.eq.${b.kind},a_id.eq.${b.id},b_kind.eq.${a.kind},b_id.eq.${a.id})`,
+        ),
+    );
+    if (existing.length > 0) return toConnection(existing[0]);
+    const row = must<ConnectionRow>(
+      await this.db
+        .from("connections")
+        .insert({ a_kind: a.kind, a_id: a.id, b_kind: b.kind, b_id: b.id })
+        .select()
+        .single(),
+    );
+    return toConnection(row);
+  }
+
+  async deleteConnection(id: string): Promise<void> {
+    must(await this.db.from("connections").delete().eq("id", id));
   }
 
   // Today

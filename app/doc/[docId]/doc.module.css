@@ -87,3 +87,9 @@
   pointer-events: none;
   color: var(--ink-2);
 }
+
+.connections {
+  margin-top: var(--s-7, 3rem);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
