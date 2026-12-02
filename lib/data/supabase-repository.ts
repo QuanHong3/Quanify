@@ -14,7 +14,7 @@ import type {
 } from "@/lib/domain/types";
 import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository } from "./repository";
 
-type ThemeRow = { id: string; name: string; color_index: number; created_at: string };
+type ThemeRow = { id: string; name: string; color_index: number; pos_x: number | null; pos_y: number | null; created_at: string };
 type FolderRow = { id: string; theme_id: string; parent_id: string | null; name: string; created_at: string };
 type DocRow = {
   id: string;
@@ -31,7 +31,13 @@ type NoteRow = { id: string; theme_id: string; day: string; body: string; shared
 type AnnotationRow = { id: string; note_id: string; day: string; body: string; created_at: string };
 type DayRow = { day: string; direction: string | null; reflection: string | null; updated_at: string | null };
 
-const toTheme = (r: ThemeRow): Theme => ({ id: r.id, name: r.name, colorIndex: r.color_index, createdAt: r.created_at });
+const toTheme = (r: ThemeRow): Theme => ({
+  id: r.id,
+  name: r.name,
+  colorIndex: r.color_index,
+  position: r.pos_x == null || r.pos_y == null ? null : { x: r.pos_x, y: r.pos_y },
+  createdAt: r.created_at,
+});
 const toFolder = (r: FolderRow): Folder => ({
   id: r.id,
   themeId: r.theme_id,
@@ -118,6 +124,11 @@ export class SupabaseRepository implements Repository {
         .single(),
     );
     return toTheme(row);
+  }
+
+  async setThemePosition(id: string, x: number, y: number): Promise<void> {
+    const rows = must<ThemeRow[]>(await this.db.from("themes").update({ pos_x: x, pos_y: y }).eq("id", id).select("id"));
+    if (rows.length === 0) throw new NotFoundError("Theme");
   }
 
   async themeCounts(): Promise<ThemeCounts[]> {

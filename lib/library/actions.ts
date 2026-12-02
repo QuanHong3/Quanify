@@ -128,3 +128,22 @@ export async function deleteFolder(_prev: FormState, formData: FormData): Promis
   revalidatePath("/", "layout");
   redirect(`/map/${parsed.data.themeId}${parsed.data.parentId ? `?folder=${parsed.data.parentId}` : ""}`);
 }
+
+const positionSchema = z.object({
+  themeId: id,
+  x: z.number().finite().min(0).max(10000),
+  y: z.number().finite().min(0).max(10000),
+});
+
+/** Called from the map when a planet is dropped. Quiet: no redirect, no form state. */
+export async function moveTheme(themeId: string, x: number, y: number): Promise<{ ok: boolean }> {
+  const parsed = positionSchema.safeParse({ themeId, x, y });
+  if (!parsed.success) return { ok: false };
+  try {
+    await getRepository().setThemePosition(parsed.data.themeId, Math.round(parsed.data.x), Math.round(parsed.data.y));
+  } catch {
+    return { ok: false };
+  }
+  revalidatePath("/map");
+  return { ok: true };
+}

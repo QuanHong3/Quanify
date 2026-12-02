@@ -15,6 +15,7 @@ colors:
   starlight-ink: "#1a1206"
   nebula: "rgba(40, 70, 78, 0.28)"
   danger: "#f08a7a"
+  quan-sky: "#9fd6f2"
   theme-0-aqua: "#6cc3b0"
   theme-1-rust: "#d6765a"
   theme-2-sea: "#63a8cc"
@@ -179,13 +180,22 @@ Void-sunk fill, line-strong border, starlight border and caret on focus. Placeho
 A thin top bar: diamond + QUANIFY wordmark left, quiet buttons right, hairline under.
 
 ### Map: system view (signature)
-Every theme is a shaded planet in its hue, sized by what it holds (radius grows with the square root of folders + files + lessons + captured notes), scattered on a golden-angle spiral with no overlaps, each with a dotted orbit ring and its name in wide chart caps below. Hover or focus turns the ring solid starlight. A plain list of themes with counts sits under the chart.
+A solar system on a fixed 1200x860 stage, drawn by the owner's request after a space-game star chart (structure and feel only, all art original):
+- **QUAN** in the centre: a blue, watery planet (ocean gradient, noise shallows, slowly drifting clouds, thin atmosphere), labelled QUAN in quan-sky (`#9fd6f2`) chart caps. The one place blue appears that is not a theme hue.
+- **Theme planets** on tilted orbits around it (ellipses 0.7 as tall as wide), each with a dotted orbit through it and a hairline in its hue tying it to the centre. Sized by what they hold (26 + 7·√weight, capped at 66).
+- **Surfaces** are generated from noise seeded by the theme id: bands, rock, storm or ice, some ringed. Same planet every visit, never copied art.
+- **Background:** a seeded star field (a few stars twinkle), a faint teal nebula, chart lines through the centre and two far rings, all fading out toward the edges.
+- **Placement:** new themes take default slots in creation order, so adding to a theme never moves it. The owner drags planets anywhere (pointer or touch; arrow keys on a focused planet) and the position is saved. Planets can't sit on the centre planet.
+- **Hover / focus shine:** a soft light in the planet's own hue, a thin halo ring, brighter surface and a 6% lift. Focus uses the starlight halo. (The owner asked for the shine; it is the only glow in the product.)
+- **Opening:** a camera zoom glides into the clicked planet while everything else fades (950ms), then the theme page's planet settles in from that scale. Instant with reduced motion.
+- On phones the chart keeps a 720px minimum width and scrolls sideways inside itself, starting centred on QUAN; labels step up so they stay readable.
+A plain list of themes with counts sits under the chart.
 
 ### Map: a theme opened (signature)
 The theme planet in the centre; its folders as small ringed bodies on the inner ring; its files (diamonds) and lessons (four-point stars outlined in ink) on the outer ring; notes captured on Today as dust on a dotted far ring. Every node is a link. When a theme or folder opens, its nodes unfold out from the centre (760ms, staggered 35ms, ease-out; instant with reduced motion).
 
 ### Editor
-A sticky toolbar (File / Lesson switch, save status, Save), a large light title on a hairline, and an open writing area with no box, 1.08rem/1.7, max 70ch. Ctrl/Cmd+S saves; leaving with unsaved writing warns.
+Autosaves about a second after typing stops, when the tab is hidden and when leaving the page; it never asks before leaving. A sticky toolbar (File / Lesson switch, save status, Save), a large light title on a hairline, and an open writing area with no box, 1.08rem/1.7, max 70ch. Ctrl/Cmd+S saves at once.
 
 ### Today orbit (signature)
 An SVG chart: today as a shaded body labelled TODAY and the day number, one ring, dotted far ring and cross-hairs. Each note captured today is a diamond moon on the ring in its field hue, joined to the body by a hairline spoke, labelled with the field name in chart caps (labels hidden past 8 notes). A newly captured note travels out from the body to its place (900ms, ease-out, off with reduced motion).
@@ -199,7 +209,7 @@ An SVG chart: today as a shaded body labelled TODAY and the day number, one ring
 - Do phrase the site's own copy as open questions.
 
 ### Don't:
-- Don't add glow, neon edges or glass; the space is quiet.
+- Don't add glow, neon edges or glass; the space is quiet. The one exception is the planet shine on the Map, which the owner asked for.
 - Don't put a small label above a heading (no eyebrows or kickers).
 - Don't use streaks, scores, counts-as-reward or progress rings.
 - Don't copy art, planets or lettering from the games or films that inspired the world.

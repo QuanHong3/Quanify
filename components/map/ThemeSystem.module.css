@@ -91,3 +91,19 @@
     opacity: 1;
   }
 }
+
+/* The opened planet settles in from the zoom on the map. */
+.arrive {
+  animation: arrive 900ms var(--ease-out) both;
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(2.4);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

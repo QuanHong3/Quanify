@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
 import { NewThemeForm } from "@/components/map/NewThemeForm";
-import { Planet, PlanetDefs } from "@/components/map/Planet";
+import { SolarMap, type MapPlanet } from "@/components/map/SolarMap";
 import { getRepository } from "@/lib/data";
 import { themeColor } from "@/lib/domain/format";
-import { layoutSystem } from "@/lib/map/layout";
+import { defaultPosition, radiusFor } from "@/lib/map/layout";
 import styles from "./map.module.css";
 
 export const metadata: Metadata = { title: "Map" };
@@ -22,16 +22,31 @@ function describe(c: { folders: number; notes: number; lessons: number; captured
   return text.length ? text.join(", ") : "Empty";
 }
 
+const NONE = { folders: 0, notes: 0, lessons: 0, captured: 0 };
+
 export default async function MapPage() {
   const repo = getRepository();
   const [themes, counts] = await Promise.all([repo.listThemes(), repo.themeCounts()]);
   const countOf = new Map(counts.map((c) => [c.themeId, c]));
   const weight = (id: string) => {
-    const c = countOf.get(id);
-    return c ? c.notes + c.lessons + c.captured + c.folders : 0;
+    const c = countOf.get(id) ?? NONE;
+    return c.notes + c.lessons + c.captured + c.folders;
   };
-  const { placed, width, height } = layoutSystem(themes.map((t) => ({ id: t.id, weight: weight(t.id) })));
-  const byId = new Map(themes.map((t) => [t.id, t]));
+
+  // Default slots follow creation order, so adding to a theme never moves a planet.
+  const byAge = [...themes].sort((a, b) => a.colorIndex - b.colorIndex || a.createdAt.localeCompare(b.createdAt));
+  const planets: MapPlanet[] = byAge.map((t, i) => {
+    const pos = t.position ?? defaultPosition(i);
+    return {
+      id: t.id,
+      name: t.name,
+      hue: themeColor(t.colorIndex),
+      r: radiusFor(weight(t.id)),
+      x: pos.x,
+      y: pos.y,
+      description: describe(countOf.get(t.id) ?? NONE),
+    };
+  });
 
   return (
     <>
@@ -44,7 +59,7 @@ export default async function MapPage() {
             <svg viewBox="0 0 200 200" className={styles.firstOrbit} aria-hidden="true">
               <circle cx="100" cy="100" r="92" className={styles.ringFar} />
               <circle cx="100" cy="100" r="58" className={styles.ring} />
-              <circle cx="100" cy="100" r="4" fill="var(--star)" />
+              <circle cx="100" cy="100" r="16" fill="#1d5f8f" />
             </svg>
             <h2 id="first-theme" className={styles.question}>
               What is the first theme you want to map?
@@ -54,32 +69,8 @@ export default async function MapPage() {
         ) : (
           <>
             <section className={styles.system} aria-label="Your themes as planets">
-              <svg
-                viewBox={`0 0 ${Math.max(width, 420)} ${height}`}
-                className={styles.systemSvg}
-                style={{ aspectRatio: `${Math.max(width, 420)} / ${height}` }}
-              >
-                <PlanetDefs />
-                {placed.map((p, i) => {
-                  const theme = byId.get(p.id)!;
-                  const hue = themeColor(theme.colorIndex);
-                  return (
-                    <Link
-                      key={p.id}
-                      href={`/map/${p.id}`}
-                      className={styles.body}
-                      style={{ "--i": i } as React.CSSProperties}
-                      aria-label={`${theme.name}: ${describe(countOf.get(p.id) ?? { folders: 0, notes: 0, lessons: 0, captured: 0 })}`}
-                    >
-                      <circle cx={p.x} cy={p.y} r={p.r + 14} className={styles.orbitRing} />
-                      <Planet cx={p.x} cy={p.y} r={p.r} hue={hue} />
-                      <text x={p.x} y={p.y + p.r + 34} textAnchor="middle" className={styles.planetLabel}>
-                        {theme.name.toUpperCase()}
-                      </text>
-                    </Link>
-                  );
-                })}
-              </svg>
+              <SolarMap planets={planets} />
+              <p className={styles.hint}>Drag a planet to move it. Tap or click it to open.</p>
             </section>
 
             <div className={styles.under}>
@@ -95,9 +86,7 @@ export default async function MapPage() {
                           <circle cx="6" cy="6" r="5" style={{ fill: themeColor(t.colorIndex) }} />
                         </svg>
                         <span className={styles.themeName}>{t.name}</span>
-                        <span className={styles.themeCount}>
-                          {describe(countOf.get(t.id) ?? { folders: 0, notes: 0, lessons: 0, captured: 0 })}
-                        </span>
+                        <span className={styles.themeCount}>{describe(countOf.get(t.id) ?? NONE)}</span>
                       </Link>
                     </li>
                   ))}

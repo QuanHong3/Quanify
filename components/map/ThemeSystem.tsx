@@ -69,7 +69,11 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
       ))}
 
       {centerKind === "theme" ? (
-        <Planet cx={C} cy={C} r={centerR} hue={hue} />
+        <g transform={`translate(${C} ${C})`}>
+          <g className={styles.arrive}>
+            <Planet id={themeId} r={centerR} hue={hue} />
+          </g>
+        </g>
       ) : (
         <g aria-hidden="true">
           <circle cx={C} cy={C} r={centerR} className={styles.folderBody} style={{ stroke: hue }} />

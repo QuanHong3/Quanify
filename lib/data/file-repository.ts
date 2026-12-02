@@ -74,7 +74,7 @@ export class FileRepository implements Repository {
   private static findOrCreateTheme(store: Store, name: string): Theme {
     const existing = store.themes.find((t) => t.name.toLowerCase() === name.toLowerCase());
     if (existing) return existing;
-    const theme: Theme = { id: randomUUID(), name, colorIndex: store.themes.length, createdAt: new Date().toISOString() };
+    const theme: Theme = { id: randomUUID(), name, colorIndex: store.themes.length, position: null, createdAt: new Date().toISOString() };
     store.themes.push(theme);
     return theme;
   }
@@ -83,16 +83,25 @@ export class FileRepository implements Repository {
 
   async listThemes(): Promise<Theme[]> {
     const { themes } = await this.read();
-    return [...themes].sort((a, b) => a.name.localeCompare(b.name));
+    return [...themes].map((t) => ({ ...t, position: t.position ?? null })).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async getTheme(id: string): Promise<Theme | null> {
     const { themes } = await this.read();
-    return themes.find((t) => t.id === id) ?? null;
+    const t = themes.find((t) => t.id === id);
+    return t ? { ...t, position: t.position ?? null } : null;
   }
 
   createTheme(name: string): Promise<Theme> {
     return this.mutate((store) => FileRepository.findOrCreateTheme(store, name));
+  }
+
+  setThemePosition(id: string, x: number, y: number): Promise<void> {
+    return this.mutate((store) => {
+      const theme = store.themes.find((t) => t.id === id);
+      if (!theme) throw new NotFoundError("Theme");
+      theme.position = { x, y };
+    });
   }
 
   async themeCounts(): Promise<ThemeCounts[]> {

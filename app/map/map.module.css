@@ -13,54 +13,11 @@
   overflow: hidden;
 }
 
-.systemSvg {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 78vh;
-}
-
-.body {
-  cursor: pointer;
-  outline: none;
-  animation: surface 1100ms var(--ease-out) both;
-  animation-delay: calc(var(--i) * 70ms);
-}
-
-@keyframes surface {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.orbitRing {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 1;
-  stroke-dasharray: 2 5;
-  transition: stroke 200ms var(--ease-out);
-}
-
-.planetLabel {
-  fill: var(--ink-2);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  transition: fill 200ms var(--ease-out);
-}
-
-.body:hover .orbitRing,
-.body:focus-visible .orbitRing {
-  stroke: var(--star);
-  stroke-dasharray: none;
-}
-
-.body:hover .planetLabel,
-.body:focus-visible .planetLabel {
-  fill: var(--ink);
+.hint {
+  margin: var(--s-2) 0 0;
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
 }
 
 .h2 {

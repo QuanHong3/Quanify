@@ -1,80 +1,75 @@
 /**
  * Pure layout maths for the map. No DOM, so it is easy to test.
+ *
+ * The map is a solar system on a fixed stage: ME sits in the centre and every
+ * theme is a planet on an orbit around it. A theme the owner has dragged keeps
+ * its saved position; the rest take default slots on the orbits, in creation
+ * order, so a planet never moves unless the owner moves it.
  */
 
-export interface Body {
-  id: string;
-  /** How much the body holds; drives its radius. */
-  weight: number;
-}
+export const STAGE = { width: 1200, height: 860 } as const;
+export const CENTER = { x: STAGE.width / 2, y: STAGE.height / 2 } as const;
+/** The orbits are drawn as tilted circles: ellipses this much flatter than wide. */
+export const TILT = 0.7;
+export const ME_R = 64;
 
-export interface PlacedBody extends Body {
-  x: number;
-  y: number;
-  r: number;
-}
-
-export const MIN_R = 22;
-const GROWTH = 9;
-const GAP = 64;
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+export const MIN_R = 26;
+export const MAX_R = 66;
+const GROWTH = 7;
 
 /** Planet radius: area grows with what the theme holds, so radius grows with its square root. */
 export function radiusFor(weight: number): number {
-  return MIN_R + GROWTH * Math.sqrt(Math.max(0, weight));
+  return Math.min(MAX_R, MIN_R + GROWTH * Math.sqrt(Math.max(0, weight)));
 }
 
-/**
- * Scatter planets on a golden-angle spiral, heaviest nearest the centre, then
- * push apart any pair that would overlap (labels need room below each body).
- */
-export function layoutSystem(bodies: Body[]): { placed: PlacedBody[]; width: number; height: number } {
-  const sorted = [...bodies].sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
-  const radii = sorted.map((b) => radiusFor(b.weight));
-  const step = (radii[0] ?? MIN_R) + GAP;
+/** Default orbits: distance from ME, how many planets fit, and where the first one sits. */
+const ORBITS = [
+  { d: 230, slots: 4, start: -135 },
+  { d: 340, slots: 6, start: -150 },
+  { d: 450, slots: 8, start: -112.5 },
+  { d: 520, slots: 10, start: -99 },
+] as const;
 
-  const placed: PlacedBody[] = sorted.map((b, i) => {
-    const dist = i === 0 ? 0 : step * Math.sqrt(i + 0.6);
-    const angle = i * GOLDEN - Math.PI / 2;
-    return { ...b, r: radii[i], x: dist * Math.cos(angle) * 1.25, y: dist * Math.sin(angle) };
-  });
-
-  // A few relaxation passes to remove overlaps.
-  for (let pass = 0; pass < 40; pass++) {
-    let moved = false;
-    for (let i = 0; i < placed.length; i++) {
-      for (let j = i + 1; j < placed.length; j++) {
-        const a = placed[i];
-        const b = placed[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy) || 0.01;
-        const need = a.r + b.r + GAP;
-        if (dist < need) {
-          const push = (need - dist) / 2;
-          const ux = dx / dist;
-          const uy = dy / dist;
-          a.x -= ux * push;
-          a.y -= uy * push;
-          b.x += ux * push;
-          b.y += uy * push;
-          moved = true;
-        }
-      }
-    }
-    if (!moved) break;
+/** The default place for the n-th theme (creation order), before the owner moves it. */
+export function defaultPosition(index: number): { x: number; y: number } {
+  let i = Math.max(0, index);
+  for (const orbit of ORBITS) {
+    if (i < orbit.slots) return onOrbit(orbit.d, orbit.start + (i * 360) / orbit.slots);
+    i -= orbit.slots;
   }
+  // Past every default slot: keep circling the outer orbit, nudged so they don't stack exactly.
+  const outer = ORBITS[ORBITS.length - 1];
+  return onOrbit(outer.d, outer.start + 360 / outer.slots / 2 + i * 23);
+}
 
-  const margin = 90;
-  const minX = Math.min(...placed.map((p) => p.x - p.r), 0) - margin;
-  const maxX = Math.max(...placed.map((p) => p.x + p.r), 0) + margin;
-  const minY = Math.min(...placed.map((p) => p.y - p.r), 0) - margin;
-  const maxY = Math.max(...placed.map((p) => p.y + p.r), 0) + margin + 20;
-  for (const p of placed) {
-    p.x -= minX;
-    p.y -= minY;
+/** A point on a tilted orbit at a distance and angle (degrees, 0 = right, -90 = top). */
+export function onOrbit(d: number, degrees: number): { x: number; y: number } {
+  const a = (degrees * Math.PI) / 180;
+  return { x: CENTER.x + d * Math.cos(a), y: CENTER.y + d * TILT * Math.sin(a) };
+}
+
+/** How far a point is from ME, measured along the tilted orbit (so its orbit passes through it). */
+export function orbitDistance(x: number, y: number): number {
+  return Math.hypot(x - CENTER.x, (y - CENTER.y) / TILT);
+}
+
+/** Keep a planet of radius r (plus its label underneath) on the stage and off the centre planet. */
+export function clampToStage(x: number, y: number, r: number): { x: number; y: number } {
+  const pad = 12;
+  const keepOut = ME_R + r + 24;
+  const dx = x - CENTER.x;
+  const dy = y - CENTER.y;
+  const d = Math.hypot(dx, dy);
+  if (d < keepOut) {
+    const ux = d < 0.01 ? 1 : dx / d;
+    const uy = d < 0.01 ? 0 : dy / d;
+    x = CENTER.x + ux * keepOut;
+    y = CENTER.y + uy * keepOut;
   }
-  return { placed, width: maxX - minX, height: maxY - minY };
+  return {
+    x: Math.min(STAGE.width - r - pad, Math.max(r + pad, x)),
+    y: Math.min(STAGE.height - r - 40, Math.max(r + pad, y)),
+  };
 }
 
 export interface OrbitSlot {

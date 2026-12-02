@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Doc } from "@/lib/domain/types";
 import { deleteDoc, saveDoc } from "@/lib/library/actions";
 import type { FormState } from "@/lib/today/actions";
@@ -8,13 +14,22 @@ import styles from "./DocEditor.module.css";
 
 const initial: FormState = { ok: false, error: null, stamp: 0 };
 
+const AUTOSAVE_MS = 900;
+
 export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
-  const [state, action, pending] = useActionState(saveDoc, initial);
+  const [state, dispatch, pending] = useActionState(saveDoc, initial);
   const [dirty, setDirty] = useState(false);
   const [kind, setKind] = useState(doc.kind);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirtyRef = useRef(false);
+  // Which edit the last save captured, so typing during a save stays marked unsaved.
+  const edits = useRef(0);
+  const savedEdit = useRef(0);
+  // The latest unsaved form contents, kept outside the DOM so a save can still run while leaving.
+  const latest = useRef<FormData | null>(null);
 
   // Grow the writing area with its content.
   const fit = () => {
@@ -25,24 +40,59 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
   };
   useEffect(fit, []);
 
+  /** Save now. Dispatching directly (not submitting) keeps the form from resetting mid-typing. */
+  const saveNow = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const form = formRef.current;
+    if (!form || !dirtyRef.current) return;
+    savedEdit.current = edits.current;
+    const data = new FormData(form);
+    startTransition(() => dispatch(data));
+  };
+
   useEffect(() => {
-    if (state.ok) setDirty(false);
+    if (state.ok && savedEdit.current === edits.current) {
+      dirtyRef.current = false;
+      setDirty(false);
+    }
   }, [state.stamp, state.ok]);
 
-  // Warn before leaving with unsaved writing.
+  // Autosave: never asks. Save shortly after typing stops, when the tab is hidden, and on leaving.
   useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    const flush = () => {
+      if (!dirtyRef.current || !latest.current) return;
+      if (timer.current) clearTimeout(timer.current);
+      void saveDoc(initial, latest.current);
+      dirtyRef.current = false;
+    };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
+
+  const changed = () => {
+    if (formRef.current) latest.current = new FormData(formRef.current);
+    edits.current += 1;
+    dirtyRef.current = true;
+    setDirty(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(saveNow, AUTOSAVE_MS);
+  };
 
   const status = state.error
     ? state.error
     : pending
       ? "Saving…"
       : dirty
-        ? "Unsaved changes"
+        ? "Editing"
         : state.ok
           ? "Saved"
           : `Last saved ${lastSaved}`;
@@ -51,13 +101,16 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
     <>
       <form
         ref={formRef}
-        action={action}
         className={styles.editor}
-        onChange={() => setDirty(true)}
+        onSubmit={(e) => {
+          e.preventDefault();
+          saveNow();
+        }}
+        onChange={changed}
         onKeyDown={(e) => {
           if (e.key === "s" && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
-            formRef.current?.requestSubmit();
+            saveNow();
           }
         }}
       >
@@ -68,12 +121,21 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
             <legend className="sr-only">This is a</legend>
             {(["note", "lesson"] as const).map((k) => (
               <label key={k} className={styles.kindOption}>
-                <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
+                <input
+                  type="radio"
+                  name="kind"
+                  value={k}
+                  checked={kind === k}
+                  onChange={() => setKind(k)}
+                />
                 <span>{k === "note" ? "File" : "Lesson"}</span>
               </label>
             ))}
           </fieldset>
-          <p className={`${styles.status} ${state.error ? styles.error : ""}`} role="status">
+          <p
+            className={`${styles.status} ${state.error ? styles.error : ""}`}
+            role="status"
+          >
             {status}
           </p>
           <button type="submit" className="btn btn-primary" disabled={pending}>
@@ -105,7 +167,11 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
           defaultValue={doc.body}
           onInput={fit}
           className={styles.body}
-          placeholder={kind === "lesson" ? "Where did this lesson come from? When does it apply?" : "Write."}
+          placeholder={
+            kind === "lesson"
+              ? "Where did this lesson come from? When does it apply?"
+              : "Write."
+          }
           autoFocus={doc.body.length === 0}
         />
       </form>
@@ -115,7 +181,11 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
           <form action={deleteDoc} className={styles.confirm}>
             <input type="hidden" name="id" value={doc.id} />
             <span>Delete this file for good?</span>
-            <button type="button" className="btn btn-quiet" onClick={() => setConfirmDelete(false)}>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => setConfirmDelete(false)}
+            >
               Keep it
             </button>
             <button type="submit" className="btn">
@@ -123,7 +193,11 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
             </button>
           </form>
         ) : (
-          <button type="button" className="btn btn-quiet" onClick={() => setConfirmDelete(true)}>
+          <button
+            type="button"
+            className="btn btn-quiet"
+            onClick={() => setConfirmDelete(true)}
+          >
             Delete file
           </button>
         )}

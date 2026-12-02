@@ -17,6 +17,8 @@ export interface Theme {
   name: string;
   /** Stable index into the theme colour palette. Assigned once, never reused. */
   colorIndex: number;
+  /** Where the owner dragged the planet on the map (stage units); null until moved. */
+  position: { x: number; y: number } | null;
   createdAt: string;
 }
 

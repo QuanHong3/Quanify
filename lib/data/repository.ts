@@ -43,6 +43,8 @@ export interface Repository {
   getTheme(id: string): Promise<Theme | null>;
   /** Returns the existing theme when the name is already taken (case-insensitive). */
   createTheme(name: string): Promise<Theme>;
+  /** Remember where the owner placed a theme's planet on the map. */
+  setThemePosition(id: string, x: number, y: number): Promise<void>;
   themeCounts(): Promise<ThemeCounts[]>;
 
   // Library

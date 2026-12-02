@@ -1,0 +1,222 @@
+/* The chart scrolls sideways inside itself on a narrow screen; the page never does. */
+.scroller {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  height: auto;
+  max-height: 82vh;
+  overflow: hidden;
+  margin-inline: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+/* The camera: zooms into a planet when it opens. */
+.camera {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: transform 950ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.backdrop,
+.orbit,
+.tie,
+.me,
+.label {
+  transition: opacity 600ms var(--ease-out);
+}
+
+.isOpening .backdrop,
+.isOpening .orbit,
+.isOpening .tie,
+.isOpening .me,
+.isOpening .label,
+.isOpening .planet:not([data-opening]) {
+  opacity: 0;
+}
+
+.star {
+  fill: #e4ebeb;
+}
+
+.twinkle {
+  fill: #e4ebeb;
+  animation: twinkle 3.8s ease-in-out infinite alternate;
+  animation-delay: var(--d);
+}
+
+@keyframes twinkle {
+  to {
+    opacity: 0.1;
+  }
+}
+
+.chartLine {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.farRing {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 7;
+}
+
+.orbit {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 6;
+}
+
+.orbit[data-active] {
+  stroke: var(--ink-2);
+  stroke-dasharray: none;
+}
+
+.tie {
+  stroke-width: 1;
+  stroke-opacity: 0.32;
+}
+
+/* ME */
+.clouds {
+  animation: drift 160s linear infinite;
+}
+
+@keyframes drift {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.meLabel {
+  fill: #9fd6f2;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.36em;
+}
+
+/* Theme planets */
+.planet {
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+  animation: surface 900ms var(--ease-out) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+.planet[data-dragging] {
+  cursor: grabbing;
+}
+
+@keyframes surface {
+  from {
+    opacity: 0;
+  }
+}
+
+.hit {
+  fill: transparent;
+}
+
+.lift {
+  transform-box: fill-box;
+  transition: transform 320ms var(--ease-out);
+}
+
+.body {
+  transition: filter 320ms var(--ease-out);
+}
+
+/* The shine: a soft light in the planet's own hue, only while pointed at. */
+.shine {
+  fill: var(--hue);
+  opacity: 0;
+  filter: blur(18px);
+  transition: opacity 320ms var(--ease-out);
+}
+
+.halo {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: 1.5;
+  opacity: 0;
+  transition: opacity 320ms var(--ease-out);
+}
+
+.label {
+  fill: var(--ink-2);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  transition:
+    fill 200ms var(--ease-out),
+    opacity 600ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .planet:hover .shine {
+    opacity: 0.38;
+  }
+  .planet:hover .body {
+    filter: brightness(1.25) saturate(1.15);
+  }
+  .planet:hover .halo {
+    opacity: 0.9;
+  }
+  .planet:hover .lift {
+    transform: scale(1.06);
+  }
+  .planet:hover .label {
+    fill: var(--ink);
+  }
+}
+
+.planet:focus-visible .shine,
+.planet[data-dragging] .shine {
+  opacity: 0.38;
+}
+.planet:focus-visible .halo {
+  stroke: var(--star);
+  opacity: 1;
+}
+.planet:focus-visible .label {
+  fill: var(--ink);
+}
+
+.planet[data-opening] .shine {
+  opacity: 0.5;
+}
+
+.isDragging .label {
+  pointer-events: none;
+}
+
+@media (max-width: 599px) {
+  .label {
+    font-size: 24px;
+    letter-spacing: 0.18em;
+  }
+  .meLabel {
+    font-size: 24px;
+  }
+}
+
+@media (min-width: 900px) {
+  .label {
+    font-size: 16px;
+  }
+}
