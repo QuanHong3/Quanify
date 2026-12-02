@@ -172,3 +172,25 @@
     border: 1px solid var(--line);
   }
 }
+
+/* Arriving from the map's dive: the planet's colour clears away. */
+.wash {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 30% 50%,
+    color-mix(in srgb, var(--hue) 45%, transparent),
+    color-mix(in srgb, var(--hue) 12%, var(--void)) 45%,
+    var(--void) 80%
+  );
+  animation: wash 700ms var(--ease-out) forwards;
+}
+
+@keyframes wash {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

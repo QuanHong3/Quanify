@@ -62,6 +62,7 @@ export default async function ThemePage({ params, searchParams }: Params) {
     <>
       <TopBar current="map" />
       <main className={styles.main} style={{ "--hue": hue } as React.CSSProperties}>
+        <div className={styles.wash} aria-hidden="true" />
         <nav aria-label="Where you are" className={styles.trail}>
           <ol>
             <li>

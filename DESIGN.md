@@ -188,7 +188,7 @@ A solar system on a 1200x860 stage that zooms out (labels keep their size) as mo
 - **Background:** a seeded star field (a few stars twinkle), a faint teal nebula, chart lines through the centre and two far rings, all fading out toward the edges.
 - **Placement:** new themes take default slots in creation order, so adding to a theme never moves it. The owner drags planets anywhere (pointer or touch; arrow keys on a focused planet) and the position is saved. Planets can't sit on the centre planet.
 - **Hover / focus shine:** a soft light in the planet's own hue, a thin halo ring, brighter surface and a 6% lift. Focus uses the starlight halo. (The owner asked for the shine; it is the only glow in the product.)
-- **Opening:** a camera zoom glides into the clicked planet while everything else fades (950ms), then the theme page's planet settles in from that scale. Instant with reduced motion.
+- **Opening (1.25s):** the planet pulses and three light rings in its hue push out from it; after 220ms the camera dives into it (1s ease-in-out) while everything else fades; the view fills with a wash of its colour, and the theme page starts from that wash, then its rings draw themselves and its nodes unfold out from the centre. Instant with reduced motion (the OS setting).
 - On phones the chart keeps a 720px minimum width and scrolls sideways inside itself, starting centred on QUAN; labels step up so they stay readable.
 A plain list of themes with counts sits under the chart.
 

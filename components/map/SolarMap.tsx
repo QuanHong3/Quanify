@@ -48,7 +48,8 @@ const STARS = (() => {
 /** Straight chart lines through the centre, like the grid of a navigation chart. */
 const CHART_ANGLES = [0, 28, 62, 90, 118, 152];
 
-const OPEN_MS = 950;
+/** Opening a planet: pulse and light rings, then the camera dives in and the view fills with its colour. */
+const OPEN_MS = 1250;
 const DRAG_THRESHOLD = 6;
 
 export function SolarMap({
@@ -219,6 +220,8 @@ export function SolarMap({
     : opening === self.id
       ? { x: CENTER.x, y: CENTER.y, r: ME_R }
       : placed.find((p) => p.id === opening);
+  const openingHue = opening === self.id ? "var(--quan)" : (placed.find((p) => p.id === opening)?.hue ?? "var(--ink)");
+
   // Same transform shape at rest and when opening, so the zoom glides straight to the planet.
   const camera = {
     transform: target
@@ -412,8 +415,18 @@ export function SolarMap({
               </g>
             </a>
           ))}
+
+          {/* Light rings pushed out from the planet being opened */}
+          {target && (
+            <g transform={`translate(${target.x} ${target.y})`} aria-hidden="true" style={{ "--hue": openingHue } as React.CSSProperties}>
+              {[0, 1, 2].map((n) => (
+                <circle key={n} r={target.r} className={styles.burst} style={{ "--n": n } as React.CSSProperties} />
+              ))}
+            </g>
+          )}
         </g>
       </svg>
+      {target && <div className={styles.flash} style={{ "--hue": openingHue } as React.CSSProperties} aria-hidden="true" />}
     </div>
   );
 }

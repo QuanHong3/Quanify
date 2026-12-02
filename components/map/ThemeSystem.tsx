@@ -63,8 +63,12 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
       <PlanetDefs />
       <line x1={C} y1={0} x2={C} y2={SIZE} className={styles.grid} />
       <line x1={0} y1={C} x2={SIZE} y2={C} className={styles.grid} />
-      {folders.length > 0 && <circle cx={C} cy={C} r={innerR} className={styles.ring} />}
-      {docs.length > 0 && <circle cx={C} cy={C} r={outerR} className={styles.ring} />}
+      {folders.length > 0 && (
+        <circle cx={C} cy={C} r={innerR} pathLength={1} className={`${styles.ring} ${styles.draw}`} />
+      )}
+      {docs.length > 0 && (
+        <circle cx={C} cy={C} r={outerR} pathLength={1} className={`${styles.ring} ${styles.draw} ${styles.drawLate}`} />
+      )}
       {capturedCount > 0 && <circle cx={C} cy={C} r={dustR} className={styles.grid} />}
 
       {dust.map((d, k) => (

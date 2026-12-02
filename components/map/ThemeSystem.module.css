@@ -65,7 +65,7 @@
   outline: none;
   transform-box: view-box;
   animation: unfold 760ms var(--ease-out) both;
-  animation-delay: calc(var(--i) * 35ms);
+  animation-delay: calc(260ms + var(--i) * 45ms);
 }
 
 .node:hover .label,
@@ -105,5 +105,22 @@
   to {
     transform: none;
     opacity: 1;
+  }
+}
+
+/* Rings draw themselves around the planet as it opens. */
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 900ms var(--ease-out) 150ms forwards;
+}
+
+.drawLate {
+  animation-delay: 300ms;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
   }
 }
