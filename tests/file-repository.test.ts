@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FileRepository } from "@/lib/data/file-repository";
+import { NotFoundError, ThemeNameTakenError } from "@/lib/data/repository";
 
 function makeRepo() {
   return repo();
@@ -132,5 +133,36 @@ describe("FileRepository self theme and Gallery", () => {
     expect(shared.map((d) => d.title)).toEqual(["Public"]);
     expect(shared[0].themeName).toBe("Music");
     expect(shared.some((d) => d.id === kept.id)).toBe(false);
+  });
+
+  it("renames a theme and saves its description", async () => {
+    const r = repo();
+    const t = await r.createTheme("Philosphy");
+    expect(t.description).toBeNull();
+    const updated = await r.updateTheme(t.id, { name: "Philosophy", description: "How to live." });
+    expect(updated).toMatchObject({ name: "Philosophy", description: "How to live.", colorIndex: t.colorIndex });
+    expect(await r.getTheme(t.id)).toMatchObject({ name: "Philosophy", description: "How to live." });
+    // Leaving a field out keeps it.
+    await r.updateTheme(t.id, { description: null });
+    expect(await r.getTheme(t.id)).toMatchObject({ name: "Philosophy", description: null });
+  });
+
+  it("refuses a theme name another theme already has, ignoring case", async () => {
+    const r = repo();
+    await r.createTheme("Music");
+    const t = await r.createTheme("Art");
+    await expect(r.updateTheme(t.id, { name: "music" })).rejects.toThrow(ThemeNameTakenError);
+    // Changing only the case of its own name is fine.
+    await expect(r.updateTheme(t.id, { name: "ART" })).resolves.toMatchObject({ name: "ART" });
+  });
+
+  it("renames a folder and saves its description", async () => {
+    const r = repo();
+    const t = await r.createTheme("Philosophy");
+    const f = await r.createFolder(t.id, null, "Stoic");
+    expect(f.description).toBeNull();
+    await r.updateFolder(f.id, { name: "Stoics", description: "Seneca, Epictetus, Marcus." });
+    expect(await r.listFolders(t.id)).toMatchObject([{ id: f.id, name: "Stoics", description: "Seneca, Epictetus, Marcus." }]);
+    await expect(r.updateFolder("missing", { name: "x" })).rejects.toThrow(NotFoundError);
   });
 });

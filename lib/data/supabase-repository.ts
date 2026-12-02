@@ -16,7 +16,17 @@ import type {
   ThemeCounts,
 } from "@/lib/domain/types";
 import { SURFACES } from "@/lib/domain/types";
-import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository, type SharedDoc } from "./repository";
+import {
+  FolderNotEmptyError,
+  NotFoundError,
+  ThemeNameTakenError,
+  type DocPatch,
+  type NewDoc,
+  type NewNote,
+  type PlacePatch,
+  type Repository,
+  type SharedDoc,
+} from "./repository";
 
 type ThemeRow = {
   id: string;
@@ -27,11 +37,19 @@ type ThemeRow = {
   surface: string | null;
   image_stamp: string | null;
   is_self: boolean;
+  description: string | null;
   created_at: string;
 };
 /** Every theme column except the picture, which is read on its own. */
-const THEME_COLS = "id, name, color_index, pos_x, pos_y, surface, image_stamp, is_self, created_at";
-type FolderRow = { id: string; theme_id: string; parent_id: string | null; name: string; created_at: string };
+const THEME_COLS = "id, name, color_index, pos_x, pos_y, surface, image_stamp, is_self, description, created_at";
+type FolderRow = {
+  id: string;
+  theme_id: string;
+  parent_id: string | null;
+  name: string;
+  description: string | null;
+  created_at: string;
+};
 type DocRow = {
   id: string;
   theme_id: string;
@@ -57,6 +75,7 @@ const toTheme = (r: ThemeRow): Theme => ({
     imageStamp: r.image_stamp,
   },
   isSelf: r.is_self ?? false,
+  description: r.description ?? null,
   createdAt: r.created_at,
 });
 const toFolder = (r: FolderRow): Folder => ({
@@ -64,6 +83,7 @@ const toFolder = (r: FolderRow): Folder => ({
   themeId: r.theme_id,
   parentId: r.parent_id,
   name: r.name,
+  description: r.description ?? null,
   createdAt: r.created_at,
 });
 const toDoc = (r: DocRow): Doc => ({
@@ -181,6 +201,30 @@ export class SupabaseRepository implements Repository {
     if (rows.length === 0) throw new NotFoundError("Theme");
   }
 
+  async updateTheme(id: string, patch: PlacePatch): Promise<Theme> {
+    const update: Record<string, unknown> = {};
+    if (patch.name !== undefined) {
+      const same = must<{ id: string; name: string }[]>(
+        await this.db.from("themes").select("id, name").ilike("name", patch.name),
+      );
+      const lower = patch.name.toLowerCase();
+      if (same.some((t) => t.id !== id && t.name.toLowerCase() === lower)) throw new ThemeNameTakenError();
+      update.name = patch.name;
+    }
+    if (patch.description !== undefined) update.description = patch.description;
+    if (Object.keys(update).length === 0) {
+      const current = await this.getTheme(id);
+      if (!current) throw new NotFoundError("Theme");
+      return current;
+    }
+    const { data, error } = await this.db.from("themes").update(update).eq("id", id).select(THEME_COLS);
+    // 23505: the unique name index caught a race with another rename.
+    if (error && (error as { code?: string }).code === "23505") throw new ThemeNameTakenError();
+    const rows = must<ThemeRow[]>({ data, error });
+    if (rows.length === 0) throw new NotFoundError("Theme");
+    return toTheme(rows[0]);
+  }
+
   async getThemeImage(id: string): Promise<string | null> {
     const row = must<{ image: string | null } | null>(
       await this.db.from("themes").select("image").eq("id", id).maybeSingle(),
@@ -229,6 +273,19 @@ export class SupabaseRepository implements Repository {
       await this.db.from("folders").insert({ theme_id: themeId, parent_id: parentId, name }).select().single(),
     );
     return toFolder(row);
+  }
+
+  async updateFolder(id: string, patch: PlacePatch): Promise<Folder> {
+    const update: Record<string, unknown> = {};
+    if (patch.name !== undefined) update.name = patch.name;
+    if (patch.description !== undefined) update.description = patch.description;
+    const query =
+      Object.keys(update).length === 0
+        ? this.db.from("folders").select("*").eq("id", id)
+        : this.db.from("folders").update(update).eq("id", id).select();
+    const rows = must<FolderRow[]>(await query);
+    if (rows.length === 0) throw new NotFoundError("Folder");
+    return toFolder(rows[0]);
   }
 
   async deleteFolder(id: string): Promise<void> {

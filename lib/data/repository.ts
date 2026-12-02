@@ -30,6 +30,12 @@ export interface NewDoc {
 /** A file shown in the public Gallery, with what the page needs about its theme. */
 export type SharedDoc = Doc & { themeName: string; themeColorIndex: number };
 
+/** Change a theme's or folder's name and/or description. undefined leaves that field as it is. */
+export interface PlacePatch {
+  name?: string;
+  description?: string | null;
+}
+
 export interface DocPatch {
   title?: string;
   body?: string;
@@ -54,6 +60,8 @@ export interface Repository {
   setThemePosition(id: string, x: number, y: number): Promise<void>;
   /** Change a planet's pattern, and set (data URL) or clear (null) its picture. undefined leaves it. */
   setThemeLook(id: string, look: { surface: Surface | null; image?: string | null }): Promise<void>;
+  /** Rename a theme or change its description. Throws ThemeNameTakenError when another theme has the name. */
+  updateTheme(id: string, patch: PlacePatch): Promise<Theme>;
   /** The planet picture as a data URL, or null. */
   getThemeImage(id: string): Promise<string | null>;
   themeCounts(): Promise<ThemeCounts[]>;
@@ -61,6 +69,8 @@ export interface Repository {
   // Library
   listFolders(themeId: string): Promise<Folder[]>;
   createFolder(themeId: string, parentId: string | null, name: string): Promise<Folder>;
+  /** Rename a folder or change its description. */
+  updateFolder(id: string, patch: PlacePatch): Promise<Folder>;
   /** Only empty folders can be deleted. */
   deleteFolder(id: string): Promise<void>;
   listDocs(themeId: string): Promise<Doc[]>;
@@ -89,6 +99,13 @@ export class NotFoundError extends Error {
   constructor(what: string) {
     super(`${what} not found.`);
     this.name = "NotFoundError";
+  }
+}
+
+export class ThemeNameTakenError extends Error {
+  constructor() {
+    super("Another theme already has that name.");
+    this.name = "ThemeNameTakenError";
   }
 }
 

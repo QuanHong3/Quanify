@@ -16,11 +16,22 @@ import type {
   Theme,
   ThemeCounts,
 } from "@/lib/domain/types";
-import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository, type SharedDoc } from "./repository";
+import {
+  FolderNotEmptyError,
+  NotFoundError,
+  ThemeNameTakenError,
+  type DocPatch,
+  type NewDoc,
+  type NewNote,
+  type PlacePatch,
+  type Repository,
+  type SharedDoc,
+} from "./repository";
 
 /** A theme as kept on disk: the picture lives with it but is only read on its own. */
-type StoredTheme = Omit<Theme, "position" | "look" | "isSelf"> & {
+type StoredTheme = Omit<Theme, "position" | "look" | "isSelf" | "description"> & {
   isSelf?: boolean;
+  description?: string | null;
   position?: Theme["position"];
   look?: Theme["look"];
   image?: string | null;
@@ -33,6 +44,7 @@ const publicTheme = (t: StoredTheme): Theme => ({
   position: t.position ?? null,
   look: t.look ?? { surface: null, imageStamp: null },
   isSelf: t.isSelf ?? false,
+  description: t.description ?? null,
   createdAt: t.createdAt,
 });
 
@@ -66,6 +78,8 @@ export class FileRepository implements Repository {
       if (raw.fields && !raw.themes) store.themes = raw.fields;
       store.notes = store.notes.map((n) => ({ ...n, themeId: n.themeId ?? (n as unknown as { fieldId: string }).fieldId }));
       store.days = store.days.map((d) => ({ ...blankDay(d.day), ...d }));
+      // Folders saved before descriptions existed.
+      store.folders = store.folders.map((f) => ({ ...f, description: f.description ?? null }));
       return store;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return structuredClone(EMPTY);
@@ -146,6 +160,20 @@ export class FileRepository implements Repository {
     });
   }
 
+  updateTheme(id: string, patch: PlacePatch): Promise<Theme> {
+    return this.mutate((store) => {
+      const theme = store.themes.find((t) => t.id === id);
+      if (!theme) throw new NotFoundError("Theme");
+      if (patch.name !== undefined) {
+        const lower = patch.name.toLowerCase();
+        if (store.themes.some((t) => t.id !== id && t.name.toLowerCase() === lower)) throw new ThemeNameTakenError();
+        theme.name = patch.name;
+      }
+      if (patch.description !== undefined) theme.description = patch.description;
+      return publicTheme(theme);
+    });
+  }
+
   async getThemeImage(id: string): Promise<string | null> {
     const { themes } = await this.read();
     return themes.find((t) => t.id === id)?.image ?? null;
@@ -178,9 +206,19 @@ export class FileRepository implements Repository {
       if (parentId && !store.folders.some((f) => f.id === parentId && f.themeId === themeId)) {
         throw new NotFoundError("Folder");
       }
-      const folder: Folder = { id: randomUUID(), themeId, parentId, name, createdAt: new Date().toISOString() };
+      const folder: Folder = { id: randomUUID(), themeId, parentId, name, description: null, createdAt: new Date().toISOString() };
       store.folders.push(folder);
       return folder;
+    });
+  }
+
+  updateFolder(id: string, patch: PlacePatch): Promise<Folder> {
+    return this.mutate((store) => {
+      const folder = store.folders.find((f) => f.id === id);
+      if (!folder) throw new NotFoundError("Folder");
+      if (patch.name !== undefined) folder.name = patch.name;
+      if (patch.description !== undefined) folder.description = patch.description;
+      return { ...folder };
     });
   }
 

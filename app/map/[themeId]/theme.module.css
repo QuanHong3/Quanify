@@ -46,6 +46,19 @@
   overflow-wrap: anywhere;
 }
 
+.blurb {
+  margin: var(--s-2) 0 0;
+  max-width: 60ch;
+  color: var(--ink-2);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.edit {
+  margin-top: var(--s-2);
+  max-width: 560px;
+}
+
 .layout {
   display: grid;
   gap: var(--s-6);
@@ -111,6 +124,16 @@
 .row:hover .rowTitle {
   text-decoration: underline;
   text-decoration-color: var(--hue);
+}
+
+/* inline-block so the row's hover underline stays on the name */
+.rowBlurb {
+  display: inline-block;
+  width: 100%;
+  margin-top: 2px;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+  line-height: 1.4;
 }
 
 .rowMeta {

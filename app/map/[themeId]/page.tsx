@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { isOwner } from "@/lib/auth/owner";
 import { NoteItem } from "@/components/NoteItem";
+import { EditPlaceForm } from "@/components/map/EditPlaceForm";
 import { PlanetLookForm } from "@/components/map/PlanetLookForm";
 import { ThemeSystem } from "@/components/map/ThemeSystem";
 import {
@@ -72,6 +73,7 @@ export default async function ThemePage({ params, searchParams }: Params) {
     childDocs.length === 0 &&
     captured.length === 0;
   const placeName = current?.name ?? theme.name;
+  const placeDescription = current ? current.description : theme.description;
   const imageUrl = theme.look.imageStamp
     ? `/planet/${theme.id}?v=${encodeURIComponent(theme.look.imageStamp)}`
     : null;
@@ -109,6 +111,37 @@ export default async function ThemePage({ params, searchParams }: Params) {
         </nav>
 
         <h1 className={styles.title}>{placeName}</h1>
+        {placeDescription && <p className={styles.blurb}>{placeDescription}</p>}
+        {owner && (
+          <details className={`${styles.captured} ${styles.edit}`} key={folderId ?? "root"}>
+            <summary>
+              <h2 className={styles.h2}>
+                {current || !theme.isSelf ? "Edit name and description" : "Edit description"}
+              </h2>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 12 12"
+                width="12"
+                height="12"
+                className={styles.chevron}
+              >
+                <path
+                  d="M3 4.5 L6 7.5 L9 4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+              </svg>
+            </summary>
+            <EditPlaceForm
+              kind={current ? "folder" : "theme"}
+              id={current?.id ?? theme.id}
+              name={placeName}
+              description={placeDescription}
+              nameLocked={!current && theme.isSelf}
+            />
+          </details>
+        )}
 
         <div className={styles.layout}>
           <section className={styles.chart} aria-label={`${placeName}, opened`}>
@@ -209,7 +242,12 @@ export default async function ThemePage({ params, searchParams }: Params) {
                             />
                             <circle cx="8" cy="8" r="3.5" fill="var(--hue)" />
                           </svg>
-                          <span className={styles.rowTitle}>{f.name}</span>
+                          <span className={styles.rowTitle}>
+                            {f.name}
+                            {f.description && (
+                              <span className={styles.rowBlurb}>{f.description}</span>
+                            )}
+                          </span>
                           <span className={styles.rowMeta}>
                             {inside === 0 ? "Empty" : `${inside} inside`}
                           </span>

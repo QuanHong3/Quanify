@@ -62,6 +62,7 @@ export default async function MapPage() {
       x: pos.x,
       y: pos.y,
       description: describe(countOf.get(t.id) ?? NONE),
+      blurb: t.description,
       surface: t.look.surface,
       image: t.look.imageStamp
         ? `/planet/${t.id}?v=${encodeURIComponent(t.look.imageStamp)}`
@@ -117,7 +118,12 @@ export default async function MapPage() {
                           style={{ fill: themeColor(t.colorIndex) }}
                         />
                       </svg>
-                      <span className={styles.themeName}>{t.name}</span>
+                      <span className={styles.themeName}>
+                        {t.name}
+                        {t.description && (
+                          <span className={styles.themeBlurb}>{t.description}</span>
+                        )}
+                      </span>
                       <span className={styles.themeCount}>
                         {describe(countOf.get(t.id) ?? NONE)}
                       </span>

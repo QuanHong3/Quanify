@@ -18,6 +18,8 @@ export interface MapPlanet {
   y: number;
   /** Spoken description: what the theme holds. */
   description: string;
+  /** What the owner wrote about the theme; shown as a tooltip on hover. */
+  blurb: string | null;
   surface: Surface | null;
   /** URL of the owner's own picture, if any. */
   image: string | null;
@@ -395,7 +397,7 @@ export function SolarMap({
               data-opening={opening === p.id || undefined}
               data-dragging={dragging === p.id || undefined}
               style={{ "--hue": p.hue, "--i": i } as React.CSSProperties}
-              aria-label={`${p.name}: ${p.description}.${readOnly ? "" : " Arrow keys move it."}`}
+              aria-label={`${p.name}: ${p.blurb ? `${p.blurb} ` : ""}${p.description}.${readOnly ? "" : " Arrow keys move it."}`}
               onPointerDown={(e) => onPointerDown(e, p.id)}
               onPointerMove={(e) => onPointerMove(e, p)}
               onPointerUp={onPointerUp}
@@ -405,6 +407,7 @@ export function SolarMap({
               onPointerEnter={() => router.prefetch(`/map/${p.id}`)}
               onFocus={() => router.prefetch(`/map/${p.id}`)}
             >
+              {p.blurb && <title>{`${p.name}: ${p.blurb}`}</title>}
               <g transform={`translate(${p.x} ${p.y})`}>
                 <g className={styles.lift}>
                   <circle r={p.r * 1.9} className={styles.shine} />

@@ -61,6 +61,16 @@
   grid-area: name;
 }
 
+/* inline-block so the row's hover underline stays on the name */
+.themeBlurb {
+  display: inline-block;
+  width: 100%;
+  margin-top: 2px;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+
 .themeCount {
   grid-area: count;
   font-size: var(--fs-small);

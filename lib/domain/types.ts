@@ -23,6 +23,8 @@ export interface Theme {
   look: PlanetLook;
   /** The centre planet, QUAN: the owner's notes about themself. Exactly one theme is the self. */
   isSelf: boolean;
+  /** A line or two the owner wrote about the theme. Visitors can read it. */
+  description: string | null;
   createdAt: string;
 }
 
@@ -42,6 +44,8 @@ export interface Folder {
   /** null when the folder sits directly in the theme. */
   parentId: string | null;
   name: string;
+  /** A line or two the owner wrote about the folder. Visitors can read it. */
+  description: string | null;
   createdAt: string;
 }
 

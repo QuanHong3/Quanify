@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isOwner, requireOwner } from "@/lib/auth/owner";
 import { getRepository } from "@/lib/data";
-import { FolderNotEmptyError } from "@/lib/data/repository";
+import { FolderNotEmptyError, ThemeNameTakenError } from "@/lib/data/repository";
 import type { FormState } from "@/lib/today/actions";
 import { SURFACES } from "@/lib/domain/types";
 
@@ -55,6 +55,59 @@ export async function createFolder(_prev: FormState, formData: FormData): Promis
   }
   revalidatePath("/", "layout");
   redirect(`/map/${themeId}?folder=${folderId}`);
+}
+
+// A "use server" file may only export async functions; the form repeats this limit.
+const DESCRIPTION_MAX = 280;
+
+const description = z
+  .string()
+  .trim()
+  .max(DESCRIPTION_MAX, `Keep the description under ${DESCRIPTION_MAX} characters.`)
+  .transform((v) => (v ? v : null));
+
+/** Rename a theme and/or change its description. The self theme keeps its name. */
+export async function editTheme(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
+  const parsed = z
+    .object({ id, description })
+    .safeParse({ id: formData.get("id"), description: formData.get("description") ?? "" });
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const repo = getRepository();
+  const theme = await repo.getTheme(parsed.data.id);
+  if (!theme) return fail("That theme couldn't be found.");
+  let newName: string | undefined;
+  if (!theme.isSelf) {
+    const n = name("theme", 60).safeParse(formData.get("name") ?? "");
+    if (!n.success) return fail(n.error.issues[0].message);
+    newName = n.data;
+  }
+  try {
+    await repo.updateTheme(theme.id, { name: newName, description: parsed.data.description });
+  } catch (err) {
+    return fail(err instanceof ThemeNameTakenError ? "Another theme already has that name." : "Your changes couldn't be saved. Try again.");
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, error: null, stamp: Date.now() };
+}
+
+/** Rename a folder and/or change its description. */
+export async function editFolder(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
+  const parsed = z.object({ id, name: name("folder", 80), description }).safeParse({
+    id: formData.get("id"),
+    name: formData.get("name") ?? "",
+    description: formData.get("description") ?? "",
+  });
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const { id: folderId, ...patch } = parsed.data;
+  try {
+    await getRepository().updateFolder(folderId, patch);
+  } catch {
+    return fail("Your changes couldn't be saved. Try again.");
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, error: null, stamp: Date.now() };
 }
 
 const newDocSchema = z.object({
