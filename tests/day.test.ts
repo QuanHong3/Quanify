@@ -25,3 +25,10 @@ describe("day keys", () => {
     expect(isSealed("2026-12-02", "2026-12-02")).toBe(false);
   });
 });
+
+import { byTime } from "@/lib/domain/day";
+describe("byTime", () => {
+  it("orders by instant across offset formats", () => {
+    expect(byTime("2026-12-02T04:47:00Z", "2026-12-02T09:15:00+07:00")).toBeGreaterThan(0);
+  });
+});

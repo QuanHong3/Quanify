@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Quanify
 
-## Getting Started
+A personal space to find out who you are, and stand on it. See [PRODUCT.md](PRODUCT.md) for what it is and [DESIGN.md](DESIGN.md) for how it looks.
 
-First, run the development server:
+## Run it locally
 
 ```bash
+npm install
+cp .env.example .env.local   # then set OWNER_PASSWORD and SESSION_SECRET
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and enter your owner password. Without Supabase settings, notes are saved to `.data/quanify.json` on your machine (development only).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test          # unit tests
+npm run typecheck
+npm run lint
+npm run build
+```
 
-## Learn More
+## How it's put together
 
-To learn more about Next.js, take a look at the following resources:
+- `app/` pages: Today (`/`, private), Unlock (`/unlock`), Gallery (`/gallery`, public).
+- `middleware.ts` keeps everything except Unlock and Gallery behind the owner password.
+- `lib/domain` is the data model and day logic (days follow `OWNER_TIME_ZONE`; past days are sealed).
+- `lib/data` is the storage boundary: one `Repository` interface, a local file store for development and a Supabase store for production. Pages never talk to a database directly.
+- `lib/auth` is the owner session (signed cookie). Real accounts can replace it later without touching the pages.
+- `supabase/migrations` holds the database schema.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploying (Vercel + Supabase)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Create a Supabase project and run `supabase/migrations/0001_init.sql` in its SQL editor.
+2. Import this repository into Vercel.
+3. In Vercel, add the environment variables from `.env.example`: `OWNER_PASSWORD`, `SESSION_SECRET`, `OWNER_TIME_ZONE`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API).

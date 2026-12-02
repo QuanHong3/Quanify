@@ -1,3 +1,4 @@
+import { byTime } from "@/lib/domain/day";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -118,13 +119,13 @@ export class FileRepository implements Repository {
     const fields = new Map(store.fields.map((f) => [f.id, f]));
     return store.notes
       .filter((n) => n.day >= range.from && n.day <= range.to)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .sort((a, b) => byTime(b.createdAt, a.createdAt))
       .map((n) => ({
         ...n,
         field: fields.get(n.fieldId)!,
         annotations: store.annotations
           .filter((a) => a.noteId === n.id)
-          .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+          .sort((a, b) => byTime(a.createdAt, b.createdAt)),
       }));
   }
 

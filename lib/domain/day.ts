@@ -41,3 +41,8 @@ export function addDays(day: DayKey, delta: number): DayKey {
 export function isSealed(day: DayKey, today: DayKey = todayKey()): boolean {
   return day < today;
 }
+
+/** Order ISO timestamps by instant, whatever offset format they use. */
+export function byTime(a: string, b: string): number {
+  return Date.parse(a) - Date.parse(b);
+}

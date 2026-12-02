@@ -1,3 +1,4 @@
+import { byTime } from "@/lib/domain/day";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Annotation, Day, DayKey, Field, Note, NoteWithContext } from "@/lib/domain/types";
 import type { NewNote, Repository } from "./repository";
@@ -102,7 +103,7 @@ export class SupabaseRepository implements Repository {
     return rows.map((r) => ({
       ...toNote(r),
       field: toField(r.fields),
-      annotations: r.annotations.map(toAnnotation).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      annotations: r.annotations.map(toAnnotation).sort((a, b) => byTime(a.createdAt, b.createdAt)),
     }));
   }
 
