@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import type { Field } from "@/lib/domain/types";
-import { fieldColor } from "@/lib/domain/format";
+import type { Theme } from "@/lib/domain/types";
+import { themeColor } from "@/lib/domain/format";
 import { byTime } from "@/lib/domain/day";
 import { captureNote, type FormState } from "@/lib/today/actions";
 import styles from "./forms.module.css";
@@ -10,32 +10,32 @@ import styles from "./forms.module.css";
 const initial: FormState = { ok: false, error: null, stamp: 0 };
 const NEW = "__new";
 
-export function CaptureForm({ fields, lastFieldId }: { fields: Field[]; lastFieldId: string | null }) {
+export function CaptureForm({ themes, lastThemeId }: { themes: Theme[]; lastThemeId: string | null }) {
   const [state, action, pending] = useActionState(captureNote, initial);
-  const [choice, setChoice] = useState<string>(lastFieldId ?? (fields.length ? fields[0].id : NEW));
+  const [choice, setChoice] = useState<string>(lastThemeId ?? (themes.length ? themes[0].id : NEW));
   const formRef = useRef<HTMLFormElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
-  // After a successful capture: clear the text, keep the field, stay ready for the next note.
+  // After a successful capture: clear the text, keep the theme, stay ready for the next note.
   useEffect(() => {
     if (state.ok) {
       if (bodyRef.current) bodyRef.current.value = "";
-      const nf = formRef.current?.elements.namedItem("newField");
+      const nf = formRef.current?.elements.namedItem("newTheme");
       if (nf instanceof HTMLInputElement) nf.value = "";
       bodyRef.current?.focus();
     }
   }, [state.stamp, state.ok]);
 
-  // A brand-new field becomes a chip after capture; select it.
+  // A brand-new theme becomes a chip after capture; select it.
   useEffect(() => {
-    if (state.ok && choice === NEW && fields.length) {
-      const newest = [...fields].sort((a, b) => byTime(b.createdAt, a.createdAt))[0];
+    if (state.ok && choice === NEW && themes.length) {
+      const newest = [...themes].sort((a, b) => byTime(b.createdAt, a.createdAt))[0];
       setChoice(newest.id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields.length]);
+  }, [themes.length]);
 
-  const isNew = choice === NEW || fields.length === 0;
+  const isNew = choice === NEW || themes.length === 0;
 
   return (
     <form
@@ -51,13 +51,13 @@ export function CaptureForm({ fields, lastFieldId }: { fields: Field[]; lastFiel
       </label>
       <textarea id="note-body" name="body" ref={bodyRef} maxLength={4000} required placeholder="Write it down." />
 
-      <fieldset className={styles.fields}>
-        <legend className="caps">Field</legend>
-        {fields.map((f) => (
-          <label key={f.id} className={styles.chip} style={{ "--hue": fieldColor(f.colorIndex) } as React.CSSProperties}>
+      <fieldset className={styles.themes}>
+        <legend className="caps">Theme</legend>
+        {themes.map((f) => (
+          <label key={f.id} className={styles.chip} style={{ "--hue": themeColor(f.colorIndex) } as React.CSSProperties}>
             <input
               type="radio"
-              name="fieldId"
+              name="themeId"
               value={f.id}
               checked={choice === f.id}
               onChange={() => setChoice(f.id)}
@@ -66,23 +66,23 @@ export function CaptureForm({ fields, lastFieldId }: { fields: Field[]; lastFiel
           </label>
         ))}
         <label className={styles.chip}>
-          <input type="radio" name="fieldId" value={NEW} checked={isNew} onChange={() => setChoice(NEW)} />
-          <span>New field</span>
+          <input type="radio" name="themeId" value={NEW} checked={isNew} onChange={() => setChoice(NEW)} />
+          <span>New theme</span>
         </label>
       </fieldset>
 
       {isNew && (
-        <div className={styles.newField}>
-          <label htmlFor="new-field" className="sr-only">
-            Name of the new field
+        <div className={styles.newTheme}>
+          <label htmlFor="new-theme" className="sr-only">
+            Name of the new theme
           </label>
           <input
-            id="new-field"
-            name="newField"
+            id="new-theme"
+            name="newTheme"
             type="text"
             maxLength={60}
             required
-            placeholder="Name the field, like Philosophy or Day trading"
+            placeholder="Name the theme, like Philosophy or Day trading"
             autoComplete="off"
           />
         </div>

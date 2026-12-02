@@ -35,7 +35,7 @@ export function NoteItem({ note, time, annotationDates, hue }: Props) {
           <svg aria-hidden="true" viewBox="0 0 10 10" width="9" height="9">
             <rect x="1.5" y="1.5" width="7" height="7" transform="rotate(45 5 5)" fill="var(--hue)" />
           </svg>
-          {note.field.name}
+          {note.theme.name}
         </span>
         <time className={styles.time} dateTime={note.createdAt}>
           {time}

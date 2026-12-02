@@ -1,17 +1,58 @@
-import { byTime } from "@/lib/domain/day";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Annotation, Day, DayKey, Field, Note, NoteWithContext } from "@/lib/domain/types";
-import type { NewNote, Repository } from "./repository";
+import { byTime } from "@/lib/domain/day";
+import type {
+  Annotation,
+  Day,
+  DayKey,
+  Doc,
+  DocKind,
+  Folder,
+  Note,
+  NoteWithContext,
+  Theme,
+  ThemeCounts,
+} from "@/lib/domain/types";
+import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository } from "./repository";
 
-type FieldRow = { id: string; name: string; color_index: number; created_at: string };
-type NoteRow = { id: string; field_id: string; day: string; body: string; shared: boolean; created_at: string };
+type ThemeRow = { id: string; name: string; color_index: number; created_at: string };
+type FolderRow = { id: string; theme_id: string; parent_id: string | null; name: string; created_at: string };
+type DocRow = {
+  id: string;
+  theme_id: string;
+  folder_id: string | null;
+  title: string;
+  body: string;
+  kind: DocKind;
+  shared: boolean;
+  created_at: string;
+  updated_at: string;
+};
+type NoteRow = { id: string; theme_id: string; day: string; body: string; shared: boolean; created_at: string };
 type AnnotationRow = { id: string; note_id: string; day: string; body: string; created_at: string };
-type DayRow = { day: string; direction: string | null; updated_at: string | null };
+type DayRow = { day: string; direction: string | null; reflection: string | null; updated_at: string | null };
 
-const toField = (r: FieldRow): Field => ({ id: r.id, name: r.name, colorIndex: r.color_index, createdAt: r.created_at });
+const toTheme = (r: ThemeRow): Theme => ({ id: r.id, name: r.name, colorIndex: r.color_index, createdAt: r.created_at });
+const toFolder = (r: FolderRow): Folder => ({
+  id: r.id,
+  themeId: r.theme_id,
+  parentId: r.parent_id,
+  name: r.name,
+  createdAt: r.created_at,
+});
+const toDoc = (r: DocRow): Doc => ({
+  id: r.id,
+  themeId: r.theme_id,
+  folderId: r.folder_id,
+  title: r.title,
+  body: r.body,
+  kind: r.kind,
+  shared: r.shared,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
 const toNote = (r: NoteRow): Note => ({
   id: r.id,
-  fieldId: r.field_id,
+  themeId: r.theme_id,
   day: r.day,
   body: r.body,
   shared: r.shared,
@@ -24,12 +65,26 @@ const toAnnotation = (r: AnnotationRow): Annotation => ({
   body: r.body,
   createdAt: r.created_at,
 });
-const toDay = (r: DayRow): Day => ({ day: r.day, direction: r.direction, updatedAt: r.updated_at });
+const toDay = (r: DayRow): Day => ({
+  day: r.day,
+  direction: r.direction,
+  reflection: r.reflection,
+  updatedAt: r.updated_at,
+});
+const blankDay = (day: DayKey): Day => ({ day, direction: null, reflection: null, updatedAt: null });
 
 function must<T>(result: { data: T | null; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
   return result.data as T;
 }
+
+const NOTE_SELECT = "*, themes(*), annotations(*)";
+type NoteJoin = NoteRow & { themes: ThemeRow; annotations: AnnotationRow[] };
+const toNoteWithContext = (r: NoteJoin): NoteWithContext => ({
+  ...toNote(r),
+  theme: toTheme(r.themes),
+  annotations: r.annotations.map(toAnnotation).sort((a, b) => byTime(a.createdAt, b.createdAt)),
+});
 
 /** Production store. Server-only: uses the service-role key. */
 export class SupabaseRepository implements Repository {
@@ -39,47 +94,154 @@ export class SupabaseRepository implements Repository {
     this.db = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
   }
 
-  async listFields(): Promise<Field[]> {
-    const rows = must<FieldRow[]>(await this.db.from("fields").select("*").order("name"));
-    return rows.map(toField);
+  // Themes
+
+  async listThemes(): Promise<Theme[]> {
+    return must<ThemeRow[]>(await this.db.from("themes").select("*").order("name")).map(toTheme);
   }
+
+  async getTheme(id: string): Promise<Theme | null> {
+    const row = must<ThemeRow | null>(await this.db.from("themes").select("*").eq("id", id).maybeSingle());
+    return row ? toTheme(row) : null;
+  }
+
+  async createTheme(name: string): Promise<Theme> {
+    const existing = must<ThemeRow[]>(await this.db.from("themes").select("*").ilike("name", name));
+    const exact = existing.find((t) => t.name.toLowerCase() === name.toLowerCase());
+    if (exact) return toTheme(exact);
+    const { count } = await this.db.from("themes").select("id", { count: "exact", head: true });
+    const row = must<ThemeRow>(
+      await this.db
+        .from("themes")
+        .insert({ name, color_index: count ?? 0 })
+        .select()
+        .single(),
+    );
+    return toTheme(row);
+  }
+
+  async themeCounts(): Promise<ThemeCounts[]> {
+    const [themes, folders, docs, notes] = await Promise.all([
+      this.db.from("themes").select("id"),
+      this.db.from("folders").select("theme_id"),
+      this.db.from("docs").select("theme_id, kind"),
+      this.db.from("notes").select("theme_id"),
+    ]);
+    const f = must<{ theme_id: string }[]>(folders);
+    const d = must<{ theme_id: string; kind: DocKind }[]>(docs);
+    const n = must<{ theme_id: string }[]>(notes);
+    return must<{ id: string }[]>(themes).map(({ id }) => ({
+      themeId: id,
+      folders: f.filter((x) => x.theme_id === id).length,
+      notes: d.filter((x) => x.theme_id === id && x.kind === "note").length,
+      lessons: d.filter((x) => x.theme_id === id && x.kind === "lesson").length,
+      captured: n.filter((x) => x.theme_id === id).length,
+    }));
+  }
+
+  // Library
+
+  async listFolders(themeId: string): Promise<Folder[]> {
+    return must<FolderRow[]>(await this.db.from("folders").select("*").eq("theme_id", themeId).order("name")).map(
+      toFolder,
+    );
+  }
+
+  async createFolder(themeId: string, parentId: string | null, name: string): Promise<Folder> {
+    if (parentId) {
+      const parent = must<FolderRow | null>(
+        await this.db.from("folders").select("*").eq("id", parentId).eq("theme_id", themeId).maybeSingle(),
+      );
+      if (!parent) throw new NotFoundError("Folder");
+    }
+    const row = must<FolderRow>(
+      await this.db.from("folders").insert({ theme_id: themeId, parent_id: parentId, name }).select().single(),
+    );
+    return toFolder(row);
+  }
+
+  async deleteFolder(id: string): Promise<void> {
+    const [children, docs] = await Promise.all([
+      this.db.from("folders").select("id", { count: "exact", head: true }).eq("parent_id", id),
+      this.db.from("docs").select("id", { count: "exact", head: true }).eq("folder_id", id),
+    ]);
+    if ((children.count ?? 0) > 0 || (docs.count ?? 0) > 0) throw new FolderNotEmptyError();
+    must(await this.db.from("folders").delete().eq("id", id));
+  }
+
+  async listDocs(themeId: string): Promise<Doc[]> {
+    return must<DocRow[]>(await this.db.from("docs").select("*").eq("theme_id", themeId).order("title")).map(toDoc);
+  }
+
+  async getDoc(id: string): Promise<Doc | null> {
+    const row = must<DocRow | null>(await this.db.from("docs").select("*").eq("id", id).maybeSingle());
+    return row ? toDoc(row) : null;
+  }
+
+  async createDoc(input: NewDoc): Promise<Doc> {
+    const row = must<DocRow>(
+      await this.db
+        .from("docs")
+        .insert({
+          theme_id: input.themeId,
+          folder_id: input.folderId,
+          title: input.title,
+          body: input.body ?? "",
+          kind: input.kind,
+        })
+        .select()
+        .single(),
+    );
+    return toDoc(row);
+  }
+
+  async updateDoc(id: string, patch: DocPatch): Promise<Doc> {
+    const row = must<DocRow | null>(
+      await this.db
+        .from("docs")
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select()
+        .maybeSingle(),
+    );
+    if (!row) throw new NotFoundError("File");
+    return toDoc(row);
+  }
+
+  async deleteDoc(id: string): Promise<void> {
+    must(await this.db.from("docs").delete().eq("id", id));
+  }
+
+  // Today
 
   async getDay(day: DayKey): Promise<Day> {
     const row = must<DayRow | null>(await this.db.from("days").select("*").eq("day", day).maybeSingle());
-    return row ? toDay(row) : { day, direction: null, updatedAt: null };
+    return row ? toDay(row) : blankDay(day);
   }
 
-  async setDirection(day: DayKey, direction: string | null): Promise<Day> {
+  private async patchDay(day: DayKey, patch: Partial<Pick<DayRow, "direction" | "reflection">>): Promise<Day> {
     const row = must<DayRow>(
       await this.db
         .from("days")
-        .upsert({ day, direction, updated_at: new Date().toISOString() })
+        .upsert({ day, ...patch, updated_at: new Date().toISOString() })
         .select()
         .single(),
     );
     return toDay(row);
   }
 
-  private async resolveField(input: NewNote["field"]): Promise<string> {
-    if ("id" in input) return input.id;
-    const existing = must<FieldRow[]>(await this.db.from("fields").select("*").ilike("name", input.name));
-    const exact = existing.find((f) => f.name.toLowerCase() === input.name.toLowerCase());
-    if (exact) return exact.id;
-    const { count } = await this.db.from("fields").select("id", { count: "exact", head: true });
-    const row = must<FieldRow>(
-      await this.db
-        .from("fields")
-        .insert({ name: input.name, color_index: count ?? 0 })
-        .select()
-        .single(),
-    );
-    return row.id;
+  setDirection(day: DayKey, direction: string | null): Promise<Day> {
+    return this.patchDay(day, { direction });
+  }
+
+  setReflection(day: DayKey, reflection: string | null): Promise<Day> {
+    return this.patchDay(day, { reflection });
   }
 
   async createNote(input: NewNote): Promise<Note> {
-    const fieldId = await this.resolveField(input.field);
+    const themeId = "id" in input.theme ? input.theme.id : (await this.createTheme(input.theme.name)).id;
     const row = must<NoteRow>(
-      await this.db.from("notes").insert({ field_id: fieldId, day: input.day, body: input.body }).select().single(),
+      await this.db.from("notes").insert({ theme_id: themeId, day: input.day, body: input.body }).select().single(),
     );
     return toNote(row);
   }
@@ -92,37 +254,41 @@ export class SupabaseRepository implements Repository {
   }
 
   async listNotes(range: { from: DayKey; to: DayKey }): Promise<NoteWithContext[]> {
-    const rows = must<(NoteRow & { fields: FieldRow; annotations: AnnotationRow[] })[]>(
+    const rows = must<NoteJoin[]>(
       await this.db
         .from("notes")
-        .select("*, fields(*), annotations(*)")
+        .select(NOTE_SELECT)
         .gte("day", range.from)
         .lte("day", range.to)
         .order("created_at", { ascending: false }),
     );
-    return rows.map((r) => ({
-      ...toNote(r),
-      field: toField(r.fields),
-      annotations: r.annotations.map(toAnnotation).sort((a, b) => byTime(a.createdAt, b.createdAt)),
-    }));
+    return rows.map(toNoteWithContext);
+  }
+
+  async listThemeNotes(themeId: string): Promise<NoteWithContext[]> {
+    const rows = must<NoteJoin[]>(
+      await this.db
+        .from("notes")
+        .select(NOTE_SELECT)
+        .eq("theme_id", themeId)
+        .order("created_at", { ascending: false }),
+    );
+    return rows.map(toNoteWithContext);
   }
 
   async listRecentDays(before: DayKey, limit: number): Promise<Day[]> {
-    const [noteDays, dirDays] = await Promise.all([
+    const [noteDays, dayRowsRes] = await Promise.all([
       this.db.from("notes").select("day").lt("day", before).order("day", { ascending: false }).limit(limit * 50),
       this.db
         .from("days")
         .select("*")
         .lt("day", before)
-        .not("direction", "is", null)
+        .or("direction.not.is.null,reflection.not.is.null")
         .order("day", { ascending: false })
         .limit(limit),
     ]);
-    const dayRows = must<DayRow[]>(dirDays);
-    const keys = new Set<string>([
-      ...must<{ day: string }[]>(noteDays).map((r) => r.day),
-      ...dayRows.map((r) => r.day),
-    ]);
+    const dayRows = must<DayRow[]>(dayRowsRes);
+    const keys = new Set<string>([...must<{ day: string }[]>(noteDays).map((r) => r.day), ...dayRows.map((r) => r.day)]);
     const picked = [...keys].sort().reverse().slice(0, limit);
     const known = new Map(dayRows.map((r) => [r.day, toDay(r)]));
     const missing = picked.filter((d) => !known.has(d));
@@ -130,6 +296,6 @@ export class SupabaseRepository implements Repository {
       const extra = must<DayRow[]>(await this.db.from("days").select("*").in("day", missing));
       for (const r of extra) known.set(r.day, toDay(r));
     }
-    return picked.map((day) => known.get(day) ?? { day, direction: null, updatedAt: null });
+    return picked.map((day) => known.get(day) ?? blankDay(day));
   }
 }

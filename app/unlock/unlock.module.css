@@ -15,7 +15,7 @@
 
 .title {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
   letter-spacing: 0.4em;
   margin-right: -0.4em;
 }
@@ -29,16 +29,16 @@
 
 .label {
   color: var(--ink-2);
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
 }
 
 .error {
   margin: 0;
   color: var(--danger);
-  font-size: 0.92rem;
+  font-size: var(--fs-small);
 }
 
 .gallery {
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
   color: var(--ink-3);
 }

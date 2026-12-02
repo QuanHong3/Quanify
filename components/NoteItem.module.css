@@ -21,7 +21,7 @@
 }
 
 .time {
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
   flex: none;
@@ -67,7 +67,7 @@
 
 .slipDate {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--fs-caps);
   color: var(--ink-3);
   letter-spacing: 0.08em;
 }
@@ -76,7 +76,7 @@
   margin-top: var(--s-1);
   margin-left: calc(var(--s-3) * -1);
   min-height: 40px;
-  font-size: 0.7rem;
+  font-size: var(--fs-caps);
 }
 
 .annotate {
@@ -96,5 +96,5 @@
 .error {
   margin: 0 auto 0 0;
   color: var(--danger);
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
 }

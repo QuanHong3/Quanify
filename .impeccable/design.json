@@ -108,7 +108,7 @@
       "kind": "nav",
       "description": "Wordmark and quiet actions.",
       "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-mark\">QUANIFY</span><span class=\"ds-nav-links\"><a>GALLERY</a><a>LOCK</a></span></nav>",
-      "css": ".ds-nav{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(160,196,202,.16);background:#060a0c;color:#e4ebeb;font:500 .74rem Jost,system-ui,sans-serif;letter-spacing:.22em}.ds-nav-mark{letter-spacing:.32em}.ds-nav-links{display:flex;gap:20px;color:#a3b4b6}"
+      "css": ".ds-nav{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(160,196,202,.16);background:#060a0c;color:#e4ebeb;font:500 .76rem Jost,system-ui,sans-serif;letter-spacing:.22em}.ds-nav-mark{letter-spacing:.32em}.ds-nav-links{display:flex;gap:20px;color:#a3b4b6}"
     }
   ],
   "narrative": {

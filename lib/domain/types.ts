@@ -1,26 +1,57 @@
 /**
  * Core domain model. Everything the app stores is one of these shapes,
  * independent of where it is stored (see lib/data).
+ *
+ * Two kinds of writing live here:
+ * - Library: themes (planets) hold folders and files. Files stay editable.
+ * - Today: notes captured during a day. They seal when the day ends; later
+ *   thoughts are added as dated annotations.
  */
 
 /** A calendar day in the owner's time zone, as YYYY-MM-DD. */
 export type DayKey = string;
 
-export interface Field {
+/** A main theme: a planet on the map. */
+export interface Theme {
   id: string;
   name: string;
-  /** Stable index into the field colour palette. Assigned once, never reused. */
+  /** Stable index into the theme colour palette. Assigned once, never reused. */
   colorIndex: number;
   createdAt: string;
 }
 
+export interface Folder {
+  id: string;
+  themeId: string;
+  /** null when the folder sits directly in the theme. */
+  parentId: string | null;
+  name: string;
+  createdAt: string;
+}
+
+export type DocKind = "note" | "lesson";
+
+/** A file in the Library. */
+export interface Doc {
+  id: string;
+  themeId: string;
+  /** null when the file sits directly in the theme. */
+  folderId: string | null;
+  title: string;
+  body: string;
+  kind: DocKind;
+  /** Shared to the public Gallery. Private by default. */
+  shared: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A note captured on Today. Sealed once its day has passed. */
 export interface Note {
   id: string;
-  fieldId: string;
-  /** The day the note was captured. Notes from past days are sealed. */
+  themeId: string;
   day: DayKey;
   body: string;
-  /** Shared to the public Gallery. Private by default. */
   shared: boolean;
   createdAt: string;
 }
@@ -36,12 +67,23 @@ export interface Annotation {
 
 export interface Day {
   day: DayKey;
-  /** The direction the owner chose for this day, if any. */
+  /** Morning: the direction chosen for this day. */
   direction: string | null;
+  /** Evening: what the day showed. */
+  reflection: string | null;
   updatedAt: string | null;
 }
 
 export interface NoteWithContext extends Note {
-  field: Field;
+  theme: Theme;
   annotations: Annotation[];
+}
+
+/** How much a theme holds, for sizing its planet. */
+export interface ThemeCounts {
+  themeId: string;
+  folders: number;
+  notes: number;
+  lessons: number;
+  captured: number;
 }

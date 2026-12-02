@@ -61,7 +61,7 @@
   bottom: 6%;
   text-align: center;
   color: var(--ink-3);
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
 }
 
 .arriving {

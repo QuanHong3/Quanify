@@ -1,10 +1,35 @@
-import type { Annotation, Day, DayKey, Field, Note, NoteWithContext } from "@/lib/domain/types";
+import type {
+  Annotation,
+  Day,
+  DayKey,
+  Doc,
+  DocKind,
+  Folder,
+  Note,
+  NoteWithContext,
+  Theme,
+  ThemeCounts,
+} from "@/lib/domain/types";
 
 export interface NewNote {
   day: DayKey;
   body: string;
-  /** Either an existing field id or a new field name. */
-  field: { id: string } | { name: string };
+  /** Either an existing theme id or a new theme name. */
+  theme: { id: string } | { name: string };
+}
+
+export interface NewDoc {
+  themeId: string;
+  folderId: string | null;
+  title: string;
+  body?: string;
+  kind: DocKind;
+}
+
+export interface DocPatch {
+  title?: string;
+  body?: string;
+  kind?: DocKind;
 }
 
 /**
@@ -13,13 +38,48 @@ export interface NewNote {
  * without touching UI code.
  */
 export interface Repository {
-  listFields(): Promise<Field[]>;
+  // Themes
+  listThemes(): Promise<Theme[]>;
+  getTheme(id: string): Promise<Theme | null>;
+  /** Returns the existing theme when the name is already taken (case-insensitive). */
+  createTheme(name: string): Promise<Theme>;
+  themeCounts(): Promise<ThemeCounts[]>;
+
+  // Library
+  listFolders(themeId: string): Promise<Folder[]>;
+  createFolder(themeId: string, parentId: string | null, name: string): Promise<Folder>;
+  /** Only empty folders can be deleted. */
+  deleteFolder(id: string): Promise<void>;
+  listDocs(themeId: string): Promise<Doc[]>;
+  getDoc(id: string): Promise<Doc | null>;
+  createDoc(input: NewDoc): Promise<Doc>;
+  updateDoc(id: string, patch: DocPatch): Promise<Doc>;
+  deleteDoc(id: string): Promise<void>;
+
+  // Today
   getDay(day: DayKey): Promise<Day>;
   setDirection(day: DayKey, direction: string | null): Promise<Day>;
+  setReflection(day: DayKey, reflection: string | null): Promise<Day>;
   createNote(input: NewNote): Promise<Note>;
   addAnnotation(noteId: string, day: DayKey, body: string): Promise<Annotation>;
   /** Notes captured on days in [from, to], newest first. */
   listNotes(range: { from: DayKey; to: DayKey }): Promise<NoteWithContext[]>;
-  /** Most recent days before `before` that have a direction or notes. */
+  /** All captured notes in one theme, newest first. */
+  listThemeNotes(themeId: string): Promise<NoteWithContext[]>;
+  /** Most recent days before `before` that have a direction, reflection or notes. */
   listRecentDays(before: DayKey, limit: number): Promise<Day[]>;
+}
+
+export class NotFoundError extends Error {
+  constructor(what: string) {
+    super(`${what} not found.`);
+    this.name = "NotFoundError";
+  }
+}
+
+export class FolderNotEmptyError extends Error {
+  constructor() {
+    super("Only empty folders can be deleted.");
+    this.name = "FolderNotEmptyError";
+  }
 }

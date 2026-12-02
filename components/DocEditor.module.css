@@ -1,0 +1,119 @@
+.editor {
+  display: grid;
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) 0;
+  background: var(--void);
+  border-bottom: 1px solid var(--line);
+}
+
+.kind {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.kindOption {
+  position: relative;
+}
+
+.kindOption input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.kindOption span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--s-4);
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.kindOption input:checked + span {
+  background: color-mix(in srgb, var(--hue) 22%, transparent);
+  color: var(--ink);
+}
+
+.kindOption input:focus-visible + span {
+  outline: 1px solid var(--star);
+  outline-offset: -1px;
+}
+
+.status {
+  margin: 0 auto 0 0;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.editor .title {
+  font-size: clamp(2rem, 1.5rem + 2.6vw, 3.2rem);
+  font-weight: 300;
+  line-height: 1.15;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: var(--s-2) 0 var(--s-3);
+}
+
+.editor .title:focus-visible {
+  border-bottom-color: var(--star);
+}
+
+.editor .body {
+  min-height: 50vh;
+  resize: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 1.08rem;
+  line-height: 1.7;
+  max-width: 70ch;
+  overflow: hidden;
+}
+
+.editor .body:focus-visible {
+  outline: none;
+}
+
+.footer {
+  margin-top: var(--s-7);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--ink-2);
+}

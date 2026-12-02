@@ -30,18 +30,11 @@ A knowledge space that never tells you anything. It holds your own notes and pri
 ## Operating Context
 
 Structure:
-- **Today:** the current day, played fully.
-- **Inventory:** accumulated knowledge, skills and lessons.
-- **Archive:** past days, sealed. Sealed means they can't be edited, but they stay readable.
+- **Today:** the daily ritual. Morning: read what you have been building, then answer "Where will you move today?". During the day: capture notes into a theme. Evening: reflect on what the day showed. Today's notes seal when the day ends; later thoughts are added as dated annotations.
+- **Library and Map:** main themes ("chapters", drawn as planets) hold folders, folders inside folders, and files written at length. Any file can be marked as a lesson. Library files stay editable, so everything learned in the past can be added and refined. The map is the Library's front door: tap a planet to open it and start adding (structure chosen by wwan on 2026-12-02, after the Warframe star chart).
+- **Archive:** past days, sealed and readable.
 
-Daily ritual (confirmed by wwan 2026-12-02): waking up is a new self. That self reads through past notes, sees what has been built so far, and decides which direction to move today. Each day starts fresh, but values and principles carry over and are the ground that keeps the owner steady.
-
-Pillars:
-1. **Mind Matrix:** an interactive, freely zoomable map of all knowledge, connected, showing how unique the owner is.
-2. **The Center:** a space to sit with yourself and wander about who you are. Includes a decision mode (enter a hard decision, see what was learned about deciding, sit with it, later record the outcome) and a values space (values discovered rather than declared, kept as drafts, versions archived).
-3. **Gallery:** public sharing of what was learned.
-
-Knowledge model: **Notes** live in a field and carry the owner's own annotations. **Principles** sit within a field or across fields, linked by lines the owner draws. Example: the day-trading principle "think first about how much I'll risk losing" applied to logistics decisions.
+Knowledge model: **Files** and **lessons** live in themes and folders. **Notes** captured on Today belong to a theme and carry the owner's own annotations. Lines the owner draws between lessons across themes (principles applied elsewhere) are planned, not built yet. Example: the day-trading principle "think first about how much I'll risk losing" applied to logistics decisions.
 
 ## Capabilities and Constraints
 

@@ -16,17 +16,20 @@
   --star-ink: #1a1206;
   --danger: #f08a7a;
 
-  /* Field hues, indexed by Field.colorIndex (cycled) */
-  --field-0: #6cc3b0;
-  --field-1: #d6765a;
-  --field-2: #63a8cc;
-  --field-3: #cfc9bc;
-  --field-4: #a28ddb;
-  --field-5: #84b47e;
-  --field-6: #d98ea5;
-  --field-7: #bfa77c;
+  /* Theme hues, indexed by Theme.colorIndex (cycled) */
+  --theme-0: #6cc3b0;
+  --theme-1: #d6765a;
+  --theme-2: #63a8cc;
+  --theme-3: #cfc9bc;
+  --theme-4: #a28ddb;
+  --theme-5: #84b47e;
+  --theme-6: #d98ea5;
+  --theme-7: #bfa77c;
 
   --font: var(--font-jost), system-ui, sans-serif;
+  --fs-caps: 0.76rem;
+  --fs-small: 0.88rem;
+  --star-hover: #f6d39b;
   --track-caps: 0.22em;
 
   --s-1: 4px;
@@ -147,7 +150,7 @@ input[type="password"]:focus-visible {
 .caps {
   text-transform: uppercase;
   letter-spacing: var(--track-caps);
-  font-size: 0.74rem;
+  font-size: var(--fs-caps);
   font-weight: 500;
 }
 
@@ -177,7 +180,7 @@ input[type="password"]:focus-visible {
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: var(--track-caps);
-  font-size: 0.76rem;
+  font-size: var(--fs-caps);
   font-weight: 500;
   transition:
     background-color 160ms var(--ease-out),
@@ -197,8 +200,8 @@ input[type="password"]:focus-visible {
   color: var(--star-ink);
 }
 .btn-primary:hover {
-  background: #f6d39b;
-  border-color: #f6d39b;
+  background: var(--star-hover);
+  border-color: var(--star-hover);
 }
 .btn-quiet {
   border-color: transparent;
@@ -215,6 +218,7 @@ input[type="password"]:focus-visible {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }

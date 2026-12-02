@@ -1,0 +1,93 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 760px;
+  max-height: 80vh;
+  margin-inline: auto;
+}
+
+.grid {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.spoke {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.folderBody {
+  fill: var(--void-raised);
+  stroke-width: 1.5;
+}
+
+.folderRing {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.lesson {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.label {
+  fill: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  transition: fill 160ms var(--ease-out);
+}
+
+@media (max-width: 600px) {
+  .label {
+    font-size: 21px;
+    letter-spacing: 0.1em;
+  }
+}
+
+.node {
+  cursor: pointer;
+  outline: none;
+  transform-box: view-box;
+  animation: unfold 760ms var(--ease-out) both;
+  animation-delay: calc(var(--i) * 35ms);
+}
+
+.node:hover .label,
+.node:focus-visible .label {
+  fill: var(--ink);
+}
+
+.node:focus-visible .hit {
+  stroke: var(--star);
+  stroke-width: 1;
+}
+
+@keyframes unfold {
+  from {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

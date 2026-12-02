@@ -1,0 +1,139 @@
+import Link from "next/link";
+import type { Doc, Folder } from "@/lib/domain/types";
+import { ringSlots } from "@/lib/map/layout";
+import { Planet, PlanetDefs, starPath } from "./Planet";
+import styles from "./ThemeSystem.module.css";
+
+interface Props {
+  themeId: string;
+  centerLabel: string;
+  centerKind: "theme" | "folder";
+  hue: string;
+  folders: Folder[];
+  docs: Doc[];
+  /** Notes captured on Today in this theme (root view only). */
+  capturedCount: number;
+}
+
+const SIZE = 640;
+const C = SIZE / 2;
+const PAD = 140;
+const LABEL_LIMIT = 12;
+
+function short(text: string, max = 13): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+function labelPlacement(angle: number) {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const anchor = Math.abs(cos) < 0.25 ? "middle" : cos > 0 ? "start" : "end";
+  const dy = sin < -0.8 ? -6 : sin > 0.8 ? 16 : 5;
+  return { anchor, dy } as const;
+}
+
+/**
+ * One theme (or folder) opened up: the body in the centre, its folders on the
+ * inner ring, its files and lessons on the outer ring, captured notes as dust.
+ * Every node is a link. Nodes unfold from the centre when the view opens.
+ */
+export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, docs, capturedCount }: Props) {
+  const innerR = 150;
+  const outerR = folders.length ? 238 : 170;
+  const dustR = 285;
+  const folderSlots = ringSlots(folders.length, C, C, innerR);
+  const docSlots = ringSlots(docs.length, C, C, outerR, folders.length ? Math.PI / Math.max(docs.length, 1) : 0);
+  const dust = ringSlots(Math.min(capturedCount, 120), C, C, dustR, 0.07);
+  const centerR = centerKind === "theme" ? 66 : 48;
+  let i = 0;
+
+  const unfold = (x: number, y: number) =>
+    ({ "--dx": `${C - x}px`, "--dy": `${C - y}px`, "--i": i++ }) as React.CSSProperties;
+
+  return (
+    <svg
+      viewBox={`${-PAD} ${-20} ${SIZE + PAD * 2} ${SIZE + 40}`}
+      className={styles.svg}
+      role="group"
+      aria-label={`${centerLabel}: ${folders.length} folders, ${docs.length} files`}
+    >
+      <PlanetDefs />
+      <line x1={C} y1={0} x2={C} y2={SIZE} className={styles.grid} />
+      <line x1={0} y1={C} x2={SIZE} y2={C} className={styles.grid} />
+      {folders.length > 0 && <circle cx={C} cy={C} r={innerR} className={styles.ring} />}
+      {docs.length > 0 && <circle cx={C} cy={C} r={outerR} className={styles.ring} />}
+      {capturedCount > 0 && <circle cx={C} cy={C} r={dustR} className={styles.grid} />}
+
+      {dust.map((d, k) => (
+        <circle key={k} cx={d.x} cy={d.y} r={2.2} style={{ fill: hue, opacity: 0.7 }} aria-hidden="true" />
+      ))}
+
+      {centerKind === "theme" ? (
+        <Planet cx={C} cy={C} r={centerR} hue={hue} />
+      ) : (
+        <g aria-hidden="true">
+          <circle cx={C} cy={C} r={centerR} className={styles.folderBody} style={{ stroke: hue }} />
+          <circle cx={C} cy={C} r={centerR - 10} style={{ fill: hue, opacity: 0.18 }} />
+        </g>
+      )}
+
+
+      {folders.map((f, k) => {
+        const s = folderSlots[k];
+        const { anchor, dy } = labelPlacement(s.angle);
+        return (
+          <Link key={f.id} href={`/map/${themeId}?folder=${f.id}`} className={styles.node} style={unfold(s.x, s.y)}>
+            <line x1={C} y1={C} x2={s.x} y2={s.y} className={styles.spoke} />
+            <circle cx={s.x} cy={s.y} r={22} className={styles.hit} />
+            <circle cx={s.x} cy={s.y} r={15} className={styles.folderRing} style={{ stroke: hue }} />
+            <circle cx={s.x} cy={s.y} r={9} style={{ fill: hue }} />
+            {folders.length <= LABEL_LIMIT && (
+              <text
+                x={s.x + Math.cos(s.angle) * 26}
+                y={s.y + Math.sin(s.angle) * 26 + dy}
+                textAnchor={anchor}
+                className={styles.label}
+              >
+                {short(f.name).toUpperCase()}
+              </text>
+            )}
+            <title>{`Folder: ${f.name}`}</title>
+          </Link>
+        );
+      })}
+
+      {docs.map((d, k) => {
+        const s = docSlots[k];
+        const { anchor, dy } = labelPlacement(s.angle);
+        return (
+          <Link key={d.id} href={`/doc/${d.id}`} className={styles.node} style={unfold(s.x, s.y)}>
+            <circle cx={s.x} cy={s.y} r={20} className={styles.hit} />
+            {d.kind === "lesson" ? (
+              <path d={starPath(s.x, s.y, 13)} className={styles.lesson} style={{ fill: hue }} />
+            ) : (
+              <rect
+                x={s.x - 6.5}
+                y={s.y - 6.5}
+                width={13}
+                height={13}
+                transform={`rotate(45 ${s.x} ${s.y})`}
+                style={{ fill: hue }}
+              />
+            )}
+            {docs.length <= LABEL_LIMIT && (
+              <text
+                x={s.x + Math.cos(s.angle) * 22}
+                y={s.y + Math.sin(s.angle) * 22 + dy}
+                textAnchor={anchor}
+                className={styles.label}
+              >
+                {short(d.title).toUpperCase()}
+              </text>
+            )}
+            <title>{`${d.kind === "lesson" ? "Lesson" : "File"}: ${d.title}`}</title>
+          </Link>
+        );
+      })}
+    </svg>
+  );
+}

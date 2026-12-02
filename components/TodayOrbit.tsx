@@ -1,6 +1,6 @@
 import { byTime } from "@/lib/domain/day";
 import type { NoteWithContext } from "@/lib/domain/types";
-import { fieldColor } from "@/lib/domain/format";
+import { themeColor } from "@/lib/domain/format";
 import styles from "./TodayOrbit.module.css";
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
 const SIZE = 400;
 const C = SIZE / 2;
 const LABEL_LIMIT = 8;
-/** Side room so field labels never clip at phone width. */
+/** Side room so theme labels never clip at phone width. */
 const PAD = 70;
 
 function shorten(name: string, max = 13): string {
@@ -21,7 +21,7 @@ function shorten(name: string, max = 13): string {
 }
 
 /**
- * Today as a body in space; each note captured today is a moon in its field's hue.
+ * Today as a body in space; each note captured today is a moon in its theme's hue.
  * Purely presentational: the full notes are listed beside it.
  */
 export function TodayOrbit({ dayNumber, notes, arrivingIds }: Props) {
@@ -34,8 +34,8 @@ export function TodayOrbit({ dayNumber, notes, arrivingIds }: Props) {
     moons.length === 0
       ? "Today's orbit is empty so far."
       : `Today's orbit: ${moons.length} ${moons.length === 1 ? "note" : "notes"} in ${
-          new Set(moons.map((m) => m.field.id)).size
-        } ${new Set(moons.map((m) => m.field.id)).size === 1 ? "field" : "fields"}.`;
+          new Set(moons.map((m) => m.theme.id)).size
+        } ${new Set(moons.map((m) => m.theme.id)).size === 1 ? "theme" : "themes"}.`;
 
   return (
     <figure className={styles.figure}>
@@ -85,11 +85,11 @@ export function TodayOrbit({ dayNumber, notes, arrivingIds }: Props) {
                 width={12}
                 height={12}
                 transform={`rotate(45 ${x} ${y})`}
-                fill={fieldColor(note.field.colorIndex)}
+                fill={themeColor(note.theme.colorIndex)}
               />
               {showLabels && (
                 <text x={lx} y={ly + dy} textAnchor={anchor} className={styles.label}>
-                  {shorten(note.field.name).toUpperCase()}
+                  {shorten(note.theme.name).toUpperCase()}
                 </text>
               )}
             </g>

@@ -44,7 +44,7 @@
 
 .h2 {
   margin: 0 0 var(--s-4);
-  font-size: 0.8rem;
+  font-size: var(--fs-caps);
   font-weight: 500;
   letter-spacing: 0.28em;
   text-transform: uppercase;
@@ -67,6 +67,24 @@
   margin-inline: calc(var(--s-4) * -1);
   background: var(--void-raised);
   border-block: 1px solid var(--line);
+}
+
+.evening {
+  max-width: 720px;
+}
+
+.reflection {
+  margin: 0 0 var(--s-3);
+  white-space: pre-wrap;
+  color: var(--ink-2);
+  max-width: 68ch;
+}
+
+.reflectionLabel {
+  display: block;
+  font-size: var(--fs-caps);
+  color: var(--ink-3);
+  letter-spacing: 0.08em;
 }
 
 .past {
@@ -113,7 +131,7 @@
 
 .dayName {
   grid-area: name;
-  font-size: 0.78rem;
+  font-size: var(--fs-caps);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   font-weight: 500;

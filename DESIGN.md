@@ -11,16 +11,18 @@ colors:
   ink-2: "#a3b4b6"
   ink-3: "#7a8d90"
   starlight: "#f1c47e"
+  starlight-hover: "#f6d39b"
   starlight-ink: "#1a1206"
+  nebula: "rgba(40, 70, 78, 0.28)"
   danger: "#f08a7a"
-  field-0-aqua: "#6cc3b0"
-  field-1-rust: "#d6765a"
-  field-2-sea: "#63a8cc"
-  field-3-moon: "#cfc9bc"
-  field-4-violet: "#a28ddb"
-  field-5-moss: "#84b47e"
-  field-6-rose: "#d98ea5"
-  field-7-sand: "#bfa77c"
+  theme-0-aqua: "#6cc3b0"
+  theme-1-rust: "#d6765a"
+  theme-2-sea: "#63a8cc"
+  theme-3-moon: "#cfc9bc"
+  theme-4-violet: "#a28ddb"
+  theme-5-moss: "#84b47e"
+  theme-6-rose: "#d98ea5"
+  theme-7-sand: "#bfa77c"
 typography:
   display:
     fontFamily: "Jost, system-ui, sans-serif"
@@ -38,9 +40,18 @@ typography:
     fontSize: "17px"
     fontWeight: 400
     lineHeight: 1.55
+  title:
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "clamp(2rem, 1.5rem + 2.6vw, 3.2rem)"
+    fontWeight: 300
+    lineHeight: 1.05
+  small:
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "0.88rem"
+    fontWeight: 400
   chart-caps:
     fontFamily: "Jost, system-ui, sans-serif"
-    fontSize: "0.74rem"
+    fontSize: "0.76rem"
     fontWeight: 500
     letterSpacing: "0.22em"
 rounded:
@@ -82,7 +93,7 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.hairline}"
     padding: "12px 16px"
-  chip-field:
+  chip-theme:
     backgroundColor: "transparent"
     textColor: "{colors.ink-2}"
     rounded: "{rounded.pill}"
@@ -96,32 +107,32 @@ components:
 
 **Creative North Star: "A chart of your own sky"**
 
-Quanify lives in deep black space, the owner's own choice, drawn from the star-chart navigation of space games they love: big bodies first, a closer view inside each. Every screen is a chart. Fine 1px lines, dotted far rings and cross-hairs give structure; small diamond markers with wide-tracked capital labels name things; each field of knowledge is a body with its own hue. Nothing glows for decoration. Warmth comes from one light only, starlight amber, kept for the primary action, focus and selection.
+Quanify lives in deep black space, the owner's own choice, drawn from the star-chart navigation of space games they love: big bodies first, a closer view inside each. Every screen is a chart. Fine 1px lines, dotted far rings and cross-hairs give structure; small diamond markers with wide-tracked capital labels name things; each theme of knowledge is a body with its own hue. Nothing glows for decoration. Warmth comes from one light only, starlight amber, kept for the primary action, focus and selection.
 
 The interface is a working tool first (Operate): standard controls, clear states, generous reading width for the owner's own words. The world contributes type, palette, density and one signature move, the orbit, and never the navigation model.
 
 **Key Characteristics:**
 - Near-black ground with a cold blue-green cast and a faint fixed star field.
 - Chart language: hairline borders, dotted rings, diamond markers, tracked capitals.
-- Fields are coloured bodies; colour always means "which field", never decoration.
+- Themes are coloured bodies; colour always means "which theme", never decoration.
 - One warm light (starlight) for the single primary action on a screen.
 
 ## Colors
 
 ### Primary
-- **Starlight** (`#f1c47e`): the primary action (Capture, Open my space), focus outlines, caret, text selection. Never a field colour, never decoration.
+- **Starlight** (`#f1c47e`): the primary action (Capture, Open my space), focus outlines, caret, text selection. Never a theme colour, never decoration.
 
 ### Neutral
 - **Void** (`#060a0c`): page ground. **Void raised** (`#0b1215`): the capture panel. **Void sunk** (`#04070a`): inside inputs.
 - **Line** / **Line strong**: chart lines, dividers, input borders.
 - **Ink** (`#e4ebeb`) for the owner's words and headings; **Ink 2** (`#a3b4b6`) for secondary text and labels; **Ink 3** (`#7a8d90`) for timestamps and quiet notes (all ≥4.5:1 on void).
 
-### Field hues
-Eight planet hues, `--field-0` to `--field-7`, assigned to fields in creation order by `Field.colorIndex` and cycled. A field keeps its hue for life.
+### Theme hues
+Eight planet hues, `--theme-0` to `--theme-7`, assigned to fields in creation order by `Theme.colorIndex` and cycled. A field keeps its hue for life.
 
 ### Named Rules
 **The One Light Rule.** Starlight appears once per screen as the primary action, plus focus and selection. A second amber element is a defect.
-**The Colour Means Field Rule.** A hue on a marker, label or chip always identifies a field. Never use field hues for status or ornament.
+**The Colour Means Theme Rule.** A hue on a marker, label or chip always identifies a field. Never use field hues for status or ornament.
 
 ## Typography
 
@@ -131,7 +142,10 @@ One family, **Jost** (self-hosted variable font, latin + latin-ext), in light 30
 - **Display** (300, clamp 2.1–3.6rem): the day, e.g. "Wednesday, 2 December".
 - **Question** (300, clamp 1.35–1.75rem): the open questions the site asks ("Where will you move today?", "What did you learn?").
 - **Body** (400, 17px/1.55, max ~68ch): notes and later thoughts.
-- **Chart caps** (500, 0.74rem, 0.22em tracking, uppercase): section headings, field names beside markers, buttons, the wordmark (0.32em).
+- **Title** (300, clamp 2–3.2rem): a theme, folder or page name (Map, Gallery, a theme).
+- **Small** (400, 0.88rem, `--fs-small`): timestamps, counts, status lines.
+- **Chart caps** (500, 0.76rem, `--fs-caps`, 0.22em tracking, uppercase): section headings, theme names beside markers, buttons, breadcrumbs, the wordmark (0.32em).
+- **Chart labels inside SVG** are sized in viewBox units (11–40px) so they scale with the chart; at phone width they step up so they stay readable.
 
 ### Named Rules
 **The Questions Are Big Rule.** The site's questions are set larger than anything except the date: the product only asks, so asking carries the weight.
@@ -156,13 +170,22 @@ Hairline 2px corners on buttons, inputs and panels; full pills only for field ch
 - **Quiet**: no border until hover; for Lock, Gallery, Cancel, "Add a later thought".
 
 ### Chips
-Field chips: pill, line-strong border, a diamond in the field hue before the name. Selected: border and 14% tint in the field hue.
+Theme chips: pill, line-strong border, a diamond in the field hue before the name. Selected: border and 14% tint in the field hue.
 
-### Inputs / Fields
+### Inputs / Themes
 Void-sunk fill, line-strong border, starlight border and caret on focus. Placeholders are invitations, not instructions.
 
 ### Navigation
 A thin top bar: diamond + QUANIFY wordmark left, quiet buttons right, hairline under.
+
+### Map: system view (signature)
+Every theme is a shaded planet in its hue, sized by what it holds (radius grows with the square root of folders + files + lessons + captured notes), scattered on a golden-angle spiral with no overlaps, each with a dotted orbit ring and its name in wide chart caps below. Hover or focus turns the ring solid starlight. A plain list of themes with counts sits under the chart.
+
+### Map: a theme opened (signature)
+The theme planet in the centre; its folders as small ringed bodies on the inner ring; its files (diamonds) and lessons (four-point stars outlined in ink) on the outer ring; notes captured on Today as dust on a dotted far ring. Every node is a link. When a theme or folder opens, its nodes unfold out from the centre (760ms, staggered 35ms, ease-out; instant with reduced motion).
+
+### Editor
+A sticky toolbar (File / Lesson switch, save status, Save), a large light title on a hairline, and an open writing area with no box, 1.08rem/1.7, max 70ch. Ctrl/Cmd+S saves; leaving with unsaved writing warns.
 
 ### Today orbit (signature)
 An SVG chart: today as a shaded body labelled TODAY and the day number, one ring, dotted far ring and cross-hairs. Each note captured today is a diamond moon on the ring in its field hue, joined to the body by a hairline spoke, labelled with the field name in chart caps (labels hidden past 8 notes). A newly captured note travels out from the body to its place (900ms, ease-out, off with reduced motion).
@@ -171,6 +194,7 @@ An SVG chart: today as a shaded body labelled TODAY and the day number, one ring
 
 ### Do:
 - Do keep every screen in black space with chart lines and diamond markers.
+- Do use the type tokens (`--fs-caps`, `--fs-small`) instead of new in-between sizes.
 - Do give each field its hue and keep it.
 - Do phrase the site's own copy as open questions.
 

@@ -1,0 +1,175 @@
+.main {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: var(--s-4) var(--s-4) var(--s-8);
+  display: grid;
+  gap: var(--s-6);
+}
+
+/* The system: every theme as a planet */
+.system {
+  margin-inline: calc(var(--s-4) * -1);
+  overflow: hidden;
+}
+
+.systemSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 78vh;
+}
+
+.body {
+  cursor: pointer;
+  outline: none;
+  animation: surface 1100ms var(--ease-out) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+@keyframes surface {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.orbitRing {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  transition: stroke 200ms var(--ease-out);
+}
+
+.planetLabel {
+  fill: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  transition: fill 200ms var(--ease-out);
+}
+
+.body:hover .orbitRing,
+.body:focus-visible .orbitRing {
+  stroke: var(--star);
+  stroke-dasharray: none;
+}
+
+.body:hover .planetLabel,
+.body:focus-visible .planetLabel {
+  fill: var(--ink);
+}
+
+.h2 {
+  margin: 0 0 var(--s-4);
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.under {
+  display: grid;
+  gap: var(--s-7);
+}
+
+.themeList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.themeRow {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "dot name"
+    ". count";
+  column-gap: var(--s-3);
+  align-items: center;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.themeRow > svg {
+  grid-area: dot;
+}
+
+.themeName {
+  grid-area: name;
+}
+
+.themeCount {
+  grid-area: count;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.themeRow:hover .themeName {
+  text-decoration: underline;
+  text-decoration-color: var(--star);
+}
+
+/* First visit: no themes yet */
+.first {
+  min-height: 70vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s-5);
+  text-align: center;
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.firstOrbit {
+  width: 160px;
+}
+
+.ring,
+.ringFar {
+  fill: none;
+  stroke: var(--line-strong);
+}
+
+.ringFar {
+  stroke: var(--line);
+  stroke-dasharray: 2 6;
+}
+
+.question {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.75rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.first form {
+  width: min(100%, 30rem);
+}
+
+@media (min-width: 900px) {
+  .main {
+    padding: var(--s-5) var(--s-6) var(--s-8);
+  }
+
+  .system {
+    margin-inline: 0;
+  }
+
+  .under {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+  }
+
+  .themeRow {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "dot name count";
+  }
+}

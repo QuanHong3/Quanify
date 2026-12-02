@@ -1,18 +1,32 @@
-import { byTime } from "@/lib/domain/day";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Annotation, Day, DayKey, Field, Note, NoteWithContext } from "@/lib/domain/types";
-import type { NewNote, Repository } from "./repository";
+import { byTime } from "@/lib/domain/day";
+import type {
+  Annotation,
+  Day,
+  DayKey,
+  Doc,
+  Folder,
+  Note,
+  NoteWithContext,
+  Theme,
+  ThemeCounts,
+} from "@/lib/domain/types";
+import { FolderNotEmptyError, NotFoundError, type DocPatch, type NewDoc, type NewNote, type Repository } from "./repository";
 
 interface Store {
-  fields: Field[];
+  themes: Theme[];
+  folders: Folder[];
+  docs: Doc[];
   notes: Note[];
   annotations: Annotation[];
   days: Day[];
 }
 
-const EMPTY: Store = { fields: [], notes: [], annotations: [], days: [] };
+const EMPTY: Store = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [] };
+
+const blankDay = (day: DayKey): Day => ({ day, direction: null, reflection: null, updatedAt: null });
 
 /**
  * Development store: one JSON file on disk. Used when Supabase is not
@@ -25,8 +39,13 @@ export class FileRepository implements Repository {
 
   private async read(): Promise<Store> {
     try {
-      const raw = await fs.readFile(this.file, "utf8");
-      return { ...EMPTY, ...(JSON.parse(raw) as Partial<Store>) };
+      const raw = JSON.parse(await fs.readFile(this.file, "utf8")) as Partial<Store> & { fields?: Theme[] };
+      const store: Store = { ...structuredClone(EMPTY), ...raw };
+      // Early development data used "fields" for themes.
+      if (raw.fields && !raw.themes) store.themes = raw.fields;
+      store.notes = store.notes.map((n) => ({ ...n, themeId: n.themeId ?? (n as unknown as { fieldId: string }).fieldId }));
+      store.days = store.days.map((d) => ({ ...blankDay(d.day), ...d }));
+      return store;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return structuredClone(EMPTY);
       throw err;
@@ -52,47 +71,160 @@ export class FileRepository implements Repository {
     return run;
   }
 
-  async listFields(): Promise<Field[]> {
-    const { fields } = await this.read();
-    return [...fields].sort((a, b) => a.name.localeCompare(b.name));
+  private static findOrCreateTheme(store: Store, name: string): Theme {
+    const existing = store.themes.find((t) => t.name.toLowerCase() === name.toLowerCase());
+    if (existing) return existing;
+    const theme: Theme = { id: randomUUID(), name, colorIndex: store.themes.length, createdAt: new Date().toISOString() };
+    store.themes.push(theme);
+    return theme;
   }
+
+  // Themes
+
+  async listThemes(): Promise<Theme[]> {
+    const { themes } = await this.read();
+    return [...themes].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async getTheme(id: string): Promise<Theme | null> {
+    const { themes } = await this.read();
+    return themes.find((t) => t.id === id) ?? null;
+  }
+
+  createTheme(name: string): Promise<Theme> {
+    return this.mutate((store) => FileRepository.findOrCreateTheme(store, name));
+  }
+
+  async themeCounts(): Promise<ThemeCounts[]> {
+    const store = await this.read();
+    return store.themes.map((t) => ({
+      themeId: t.id,
+      folders: store.folders.filter((f) => f.themeId === t.id).length,
+      notes: store.docs.filter((d) => d.themeId === t.id && d.kind === "note").length,
+      lessons: store.docs.filter((d) => d.themeId === t.id && d.kind === "lesson").length,
+      captured: store.notes.filter((n) => n.themeId === t.id).length,
+    }));
+  }
+
+  // Library
+
+  async listFolders(themeId: string): Promise<Folder[]> {
+    const { folders } = await this.read();
+    return folders.filter((f) => f.themeId === themeId).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  createFolder(themeId: string, parentId: string | null, name: string): Promise<Folder> {
+    return this.mutate((store) => {
+      if (!store.themes.some((t) => t.id === themeId)) throw new NotFoundError("Theme");
+      if (parentId && !store.folders.some((f) => f.id === parentId && f.themeId === themeId)) {
+        throw new NotFoundError("Folder");
+      }
+      const folder: Folder = { id: randomUUID(), themeId, parentId, name, createdAt: new Date().toISOString() };
+      store.folders.push(folder);
+      return folder;
+    });
+  }
+
+  deleteFolder(id: string): Promise<void> {
+    return this.mutate((store) => {
+      if (!store.folders.some((f) => f.id === id)) throw new NotFoundError("Folder");
+      if (store.folders.some((f) => f.parentId === id) || store.docs.some((d) => d.folderId === id)) {
+        throw new FolderNotEmptyError();
+      }
+      store.folders = store.folders.filter((f) => f.id !== id);
+    });
+  }
+
+  async listDocs(themeId: string): Promise<Doc[]> {
+    const { docs } = await this.read();
+    return docs.filter((d) => d.themeId === themeId).sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  async getDoc(id: string): Promise<Doc | null> {
+    const { docs } = await this.read();
+    return docs.find((d) => d.id === id) ?? null;
+  }
+
+  createDoc(input: NewDoc): Promise<Doc> {
+    return this.mutate((store) => {
+      if (!store.themes.some((t) => t.id === input.themeId)) throw new NotFoundError("Theme");
+      if (input.folderId && !store.folders.some((f) => f.id === input.folderId && f.themeId === input.themeId)) {
+        throw new NotFoundError("Folder");
+      }
+      const now = new Date().toISOString();
+      const doc: Doc = {
+        id: randomUUID(),
+        themeId: input.themeId,
+        folderId: input.folderId,
+        title: input.title,
+        body: input.body ?? "",
+        kind: input.kind,
+        shared: false,
+        createdAt: now,
+        updatedAt: now,
+      };
+      store.docs.push(doc);
+      return doc;
+    });
+  }
+
+  updateDoc(id: string, patch: DocPatch): Promise<Doc> {
+    return this.mutate((store) => {
+      const doc = store.docs.find((d) => d.id === id);
+      if (!doc) throw new NotFoundError("File");
+      Object.assign(doc, patch, { updatedAt: new Date().toISOString() });
+      return { ...doc };
+    });
+  }
+
+  deleteDoc(id: string): Promise<void> {
+    return this.mutate((store) => {
+      if (!store.docs.some((d) => d.id === id)) throw new NotFoundError("File");
+      store.docs = store.docs.filter((d) => d.id !== id);
+    });
+  }
+
+  // Today
 
   async getDay(day: DayKey): Promise<Day> {
     const { days } = await this.read();
-    return days.find((d) => d.day === day) ?? { day, direction: null, updatedAt: null };
+    return days.find((d) => d.day === day) ?? blankDay(day);
   }
 
-  setDirection(day: DayKey, direction: string | null): Promise<Day> {
+  private patchDay(day: DayKey, patch: Partial<Pick<Day, "direction" | "reflection">>): Promise<Day> {
     return this.mutate((store) => {
-      const next: Day = { day, direction, updatedAt: new Date().toISOString() };
+      const current = store.days.find((d) => d.day === day) ?? blankDay(day);
+      const next: Day = { ...current, ...patch, updatedAt: new Date().toISOString() };
       store.days = [...store.days.filter((d) => d.day !== day), next];
       return next;
     });
   }
 
+  setDirection(day: DayKey, direction: string | null): Promise<Day> {
+    return this.patchDay(day, { direction });
+  }
+
+  setReflection(day: DayKey, reflection: string | null): Promise<Day> {
+    return this.patchDay(day, { reflection });
+  }
+
   createNote(input: NewNote): Promise<Note> {
     return this.mutate((store) => {
-      const now = new Date().toISOString();
-      let field: Field | undefined;
-      if ("id" in input.field) {
-        const id = input.field.id;
-        field = store.fields.find((f) => f.id === id);
-        if (!field) throw new Error("Unknown field.");
+      let theme: Theme | undefined;
+      if ("id" in input.theme) {
+        const id = input.theme.id;
+        theme = store.themes.find((t) => t.id === id);
+        if (!theme) throw new NotFoundError("Theme");
       } else {
-        const name = input.field.name;
-        field = store.fields.find((f) => f.name.toLowerCase() === name.toLowerCase());
-        if (!field) {
-          field = { id: randomUUID(), name, colorIndex: store.fields.length, createdAt: now };
-          store.fields.push(field);
-        }
+        theme = FileRepository.findOrCreateTheme(store, input.theme.name);
       }
       const note: Note = {
         id: randomUUID(),
-        fieldId: field.id,
+        themeId: theme.id,
         day: input.day,
         body: input.body,
         shared: false,
-        createdAt: now,
+        createdAt: new Date().toISOString(),
       };
       store.notes.push(note);
       return note;
@@ -101,43 +233,51 @@ export class FileRepository implements Repository {
 
   addAnnotation(noteId: string, day: DayKey, body: string): Promise<Annotation> {
     return this.mutate((store) => {
-      if (!store.notes.some((n) => n.id === noteId)) throw new Error("Unknown note.");
-      const annotation: Annotation = {
-        id: randomUUID(),
-        noteId,
-        day,
-        body,
-        createdAt: new Date().toISOString(),
-      };
+      if (!store.notes.some((n) => n.id === noteId)) throw new NotFoundError("Note");
+      const annotation: Annotation = { id: randomUUID(), noteId, day, body, createdAt: new Date().toISOString() };
       store.annotations.push(annotation);
       return annotation;
     });
   }
 
-  async listNotes(range: { from: DayKey; to: DayKey }): Promise<NoteWithContext[]> {
-    const store = await this.read();
-    const fields = new Map(store.fields.map((f) => [f.id, f]));
-    return store.notes
-      .filter((n) => n.day >= range.from && n.day <= range.to)
+  private withContext(store: Store, notes: Note[]): NoteWithContext[] {
+    const themes = new Map(store.themes.map((t) => [t.id, t]));
+    return notes
       .sort((a, b) => byTime(b.createdAt, a.createdAt))
       .map((n) => ({
         ...n,
-        field: fields.get(n.fieldId)!,
+        theme: themes.get(n.themeId)!,
         annotations: store.annotations
           .filter((a) => a.noteId === n.id)
           .sort((a, b) => byTime(a.createdAt, b.createdAt)),
       }));
   }
 
+  async listNotes(range: { from: DayKey; to: DayKey }): Promise<NoteWithContext[]> {
+    const store = await this.read();
+    return this.withContext(
+      store,
+      store.notes.filter((n) => n.day >= range.from && n.day <= range.to),
+    );
+  }
+
+  async listThemeNotes(themeId: string): Promise<NoteWithContext[]> {
+    const store = await this.read();
+    return this.withContext(
+      store,
+      store.notes.filter((n) => n.themeId === themeId),
+    );
+  }
+
   async listRecentDays(before: DayKey, limit: number): Promise<Day[]> {
     const store = await this.read();
     const keys = new Set<DayKey>();
-    for (const d of store.days) if (d.day < before && d.direction) keys.add(d.day);
+    for (const d of store.days) if (d.day < before && (d.direction || d.reflection)) keys.add(d.day);
     for (const n of store.notes) if (n.day < before) keys.add(n.day);
     return [...keys]
       .sort()
       .reverse()
       .slice(0, limit)
-      .map((day) => store.days.find((d) => d.day === day) ?? { day, direction: null, updatedAt: null });
+      .map((day) => store.days.find((d) => d.day === day) ?? blankDay(day));
   }
 }

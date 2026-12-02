@@ -25,7 +25,7 @@ export function clockTime(iso: string): string {
   );
 }
 
-/** CSS custom property holding a field's hue. */
-export function fieldColor(colorIndex: number): string {
-  return `var(--field-${((colorIndex % 8) + 8) % 8})`;
+/** CSS custom property holding a theme's hue. */
+export function themeColor(colorIndex: number): string {
+  return `var(--theme-${((colorIndex % 8) + 8) % 8})`;
 }

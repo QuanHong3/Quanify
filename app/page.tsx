@@ -1,11 +1,12 @@
 import { TopBar } from "@/components/TopBar";
 import { TodayOrbit } from "@/components/TodayOrbit";
 import { DirectionForm } from "@/components/DirectionForm";
+import { ReflectionForm } from "@/components/ReflectionForm";
 import { CaptureForm } from "@/components/CaptureForm";
 import { NoteItem } from "@/components/NoteItem";
 import { getRepository } from "@/lib/data";
 import { addDays, todayKey } from "@/lib/domain/day";
-import { clockTime, fieldColor, longDate, shortDate, weekday } from "@/lib/domain/format";
+import { clockTime, themeColor, longDate, shortDate, weekday } from "@/lib/domain/format";
 import type { NoteWithContext } from "@/lib/domain/types";
 import styles from "./today.module.css";
 
@@ -22,7 +23,7 @@ function noteProps(note: NoteWithContext) {
   return {
     note,
     time: clockTime(note.createdAt),
-    hue: fieldColor(note.field.colorIndex),
+    hue: themeColor(note.theme.colorIndex),
     annotationDates: Object.fromEntries(note.annotations.map((a) => [a.id, shortDate(a.day)])),
   };
 }
@@ -30,9 +31,9 @@ function noteProps(note: NoteWithContext) {
 export default async function TodayPage() {
   const repo = getRepository();
   const today = todayKey();
-  const [day, fields, todayNotes, recentDays] = await Promise.all([
+  const [day, themes, todayNotes, recentDays] = await Promise.all([
     repo.getDay(today),
-    repo.listFields(),
+    repo.listThemes(),
     repo.listNotes({ from: today, to: today }),
     repo.listRecentDays(today, LOOK_BACK_DAYS),
   ]);
@@ -46,7 +47,7 @@ export default async function TodayPage() {
 
   return (
     <>
-      <TopBar />
+      <TopBar current="today" />
       <main className={styles.main}>
         <section className={styles.today} aria-labelledby="today-heading">
           <div className={styles.lead}>
@@ -75,7 +76,7 @@ export default async function TodayPage() {
 
         <div className={styles.columns}>
           <section className={styles.capture} aria-label="Capture a note">
-            <CaptureForm fields={fields} lastFieldId={todayNotes[0]?.fieldId ?? null} />
+            <CaptureForm themes={themes} lastThemeId={todayNotes[0]?.themeId ?? null} />
           </section>
 
           <section className={styles.notes} aria-labelledby="today-notes">
@@ -93,6 +94,10 @@ export default async function TodayPage() {
             )}
           </section>
         </div>
+
+        <section className={styles.evening} aria-label="Evening reflection">
+          <ReflectionForm reflection={day.reflection} />
+        </section>
 
         <section className={styles.past} aria-labelledby="past-heading">
           <h2 id="past-heading" className={styles.h2}>
@@ -123,12 +128,18 @@ export default async function TodayPage() {
                                 width="7"
                                 height="7"
                                 transform="rotate(45 5 5)"
-                                fill={fieldColor(n.field.colorIndex)}
+                                fill={themeColor(n.theme.colorIndex)}
                               />
                             </svg>
                           ))}
                         </span>
                       </summary>
+                      {d.reflection && (
+                        <p className={styles.reflection}>
+                          <span className={styles.reflectionLabel}>That evening</span>
+                          {d.reflection}
+                        </p>
+                      )}
                       {notes.length === 0 ? (
                         <p className={styles.quiet}>No notes this day.</p>
                       ) : (

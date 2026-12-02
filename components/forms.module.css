@@ -20,7 +20,7 @@
 }
 
 .status {
-  font-size: 0.9rem;
+  font-size: var(--fs-small);
   color: var(--ink-2);
   min-height: 1.4em;
   margin: 0;
@@ -35,11 +35,11 @@
 }
 
 .hint {
-  font-size: 0.82rem;
+  font-size: var(--fs-small);
   color: var(--ink-3);
 }
 
-/* Field picker: radio chips in the chart's language */
+/* Theme picker: radio chips in the chart's language */
 .fields {
   border: 0;
   margin: 0;
@@ -75,7 +75,7 @@
   padding: 0 var(--s-4);
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  font-size: 0.92rem;
+  font-size: var(--fs-small);
   color: var(--ink-2);
   transition:
     border-color 160ms var(--ease-out),
@@ -107,7 +107,25 @@
   outline-offset: 3px;
 }
 
-.newField {
+.newTheme {
   display: grid;
   gap: var(--s-2);
+}
+
+/* One-line form: input and button side by side, error below */
+.inline {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s-2);
+  align-items: start;
+}
+
+.inline > p {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 420px) {
+  .inline {
+    grid-template-columns: 1fr;
+  }
 }

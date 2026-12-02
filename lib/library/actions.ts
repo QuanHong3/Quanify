@@ -1,0 +1,130 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getRepository } from "@/lib/data";
+import { FolderNotEmptyError } from "@/lib/data/repository";
+import type { FormState } from "@/lib/today/actions";
+
+function fail(message: string): FormState {
+  return { ok: false, error: message, stamp: Date.now() };
+}
+
+const id = z.string().trim().min(1);
+const optionalId = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v ? v : null));
+const name = (what: string, max: number) =>
+  z.string().trim().min(1, `Name the ${what} first.`).max(max, `Keep the ${what} name under ${max} characters.`);
+
+export async function createTheme(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = name("theme", 60).safeParse(formData.get("name") ?? "");
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  let themeId: string;
+  try {
+    themeId = (await getRepository().createTheme(parsed.data)).id;
+  } catch {
+    return fail("The theme couldn't be created. Try again.");
+  }
+  revalidatePath("/", "layout");
+  redirect(`/map/${themeId}`);
+}
+
+const folderSchema = z.object({ themeId: id, parentId: optionalId, name: name("folder", 80) });
+
+export async function createFolder(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = folderSchema.safeParse({
+    themeId: formData.get("themeId"),
+    parentId: formData.get("parentId") ?? undefined,
+    name: formData.get("name") ?? "",
+  });
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const { themeId, parentId } = parsed.data;
+  let folderId: string;
+  try {
+    folderId = (await getRepository().createFolder(themeId, parentId, parsed.data.name)).id;
+  } catch {
+    return fail("The folder couldn't be created. Try again.");
+  }
+  revalidatePath("/", "layout");
+  redirect(`/map/${themeId}?folder=${folderId}`);
+}
+
+const newDocSchema = z.object({
+  themeId: id,
+  folderId: optionalId,
+  title: z.string().trim().min(1, "Give the file a title first.").max(160, "Keep the title under 160 characters."),
+  kind: z.enum(["note", "lesson"]),
+});
+
+export async function createDoc(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = newDocSchema.safeParse({
+    themeId: formData.get("themeId"),
+    folderId: formData.get("folderId") ?? undefined,
+    title: formData.get("title") ?? "",
+    kind: formData.get("kind") ?? "note",
+  });
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  let docId: string;
+  try {
+    docId = (await getRepository().createDoc(parsed.data)).id;
+  } catch {
+    return fail("The file couldn't be created. Try again.");
+  }
+  revalidatePath("/", "layout");
+  redirect(`/doc/${docId}`);
+}
+
+const updateDocSchema = z.object({
+  id,
+  title: z.string().trim().min(1, "A file needs a title.").max(160, "Keep the title under 160 characters."),
+  body: z.string().max(100000, "This file is too long to save in one piece."),
+  kind: z.enum(["note", "lesson"]),
+});
+
+export async function saveDoc(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = updateDocSchema.safeParse({
+    id: formData.get("id"),
+    title: formData.get("title") ?? "",
+    body: formData.get("body") ?? "",
+    kind: formData.get("kind") ?? "note",
+  });
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const { id: docId, ...patch } = parsed.data;
+  try {
+    await getRepository().updateDoc(docId, patch);
+  } catch {
+    return fail("Your changes couldn't be saved. Try again.");
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, error: null, stamp: Date.now() };
+}
+
+export async function deleteDoc(formData: FormData): Promise<void> {
+  const docId = id.parse(formData.get("id"));
+  const repo = getRepository();
+  const doc = await repo.getDoc(docId);
+  if (!doc) redirect("/map");
+  await repo.deleteDoc(docId);
+  revalidatePath("/", "layout");
+  redirect(`/map/${doc.themeId}${doc.folderId ? `?folder=${doc.folderId}` : ""}`);
+}
+
+export async function deleteFolder(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = z.object({ id, themeId: id, parentId: optionalId }).safeParse({
+    id: formData.get("id"),
+    themeId: formData.get("themeId"),
+    parentId: formData.get("parentId") ?? undefined,
+  });
+  if (!parsed.success) return fail("That folder couldn't be found.");
+  try {
+    await getRepository().deleteFolder(parsed.data.id);
+  } catch (err) {
+    return fail(err instanceof FolderNotEmptyError ? "Empty the folder first, then delete it." : "The folder couldn't be deleted.");
+  }
+  revalidatePath("/", "layout");
+  redirect(`/map/${parsed.data.themeId}${parsed.data.parentId ? `?folder=${parsed.data.parentId}` : ""}`);
+}

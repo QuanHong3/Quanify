@@ -11,47 +11,97 @@ function repo() {
 describe("FileRepository", () => {
   it("creates a field on first use and reuses it case-insensitively", async () => {
     const r = repo();
-    await r.createNote({ day: "2026-12-02", body: "a", field: { name: "Philosophy" } });
-    await r.createNote({ day: "2026-12-02", body: "b", field: { name: "philosophy" } });
-    const fields = await r.listFields();
+    await r.createNote({ day: "2026-12-02", body: "a", theme: { name: "Philosophy" } });
+    await r.createNote({ day: "2026-12-02", body: "b", theme: { name: "philosophy" } });
+    const fields = await r.listThemes();
     expect(fields).toHaveLength(1);
     expect(fields[0].colorIndex).toBe(0);
   });
 
   it("gives each new field the next colour", async () => {
     const r = repo();
-    await r.createNote({ day: "2026-12-02", body: "a", field: { name: "Trading" } });
-    await r.createNote({ day: "2026-12-02", body: "b", field: { name: "Logistics" } });
-    const byName = Object.fromEntries((await r.listFields()).map((f) => [f.name, f.colorIndex]));
+    await r.createNote({ day: "2026-12-02", body: "a", theme: { name: "Trading" } });
+    await r.createNote({ day: "2026-12-02", body: "b", theme: { name: "Logistics" } });
+    const byName = Object.fromEntries((await r.listThemes()).map((f) => [f.name, f.colorIndex]));
     expect(byName).toEqual({ Trading: 0, Logistics: 1 });
   });
 
   it("lists notes in a day range with field and annotations", async () => {
     const r = repo();
-    const n = await r.createNote({ day: "2026-12-01", body: "old", field: { name: "X" } });
-    await r.createNote({ day: "2026-12-02", body: "new", field: { name: "X" } });
+    const n = await r.createNote({ day: "2026-12-01", body: "old", theme: { name: "X" } });
+    await r.createNote({ day: "2026-12-02", body: "new", theme: { name: "X" } });
     await r.addAnnotation(n.id, "2026-12-02", "later thought");
     const notes = await r.listNotes({ from: "2026-12-01", to: "2026-12-01" });
     expect(notes.map((x) => x.body)).toEqual(["old"]);
-    expect(notes[0].field.name).toBe("X");
+    expect(notes[0].theme.name).toBe("X");
     expect(notes[0].annotations.map((a) => a.body)).toEqual(["later thought"]);
   });
 
   it("serialises concurrent writes without losing any", async () => {
     const r = repo();
     await Promise.all(
-      Array.from({ length: 10 }, (_, i) => r.createNote({ day: "2026-12-02", body: `n${i}`, field: { name: "X" } })),
+      Array.from({ length: 10 }, (_, i) => r.createNote({ day: "2026-12-02", body: `n${i}`, theme: { name: "X" } })),
     );
     expect(await r.listNotes({ from: "2026-12-02", to: "2026-12-02" })).toHaveLength(10);
   });
 
   it("finds recent days before a day that have notes or a direction", async () => {
     const r = repo();
-    await r.createNote({ day: "2026-11-28", body: "a", field: { name: "X" } });
+    await r.createNote({ day: "2026-11-28", body: "a", theme: { name: "X" } });
     await r.setDirection("2026-11-30", "slow down");
     await r.setDirection("2026-12-02", "today");
     const days = await r.listRecentDays("2026-12-02", 5);
     expect(days.map((d) => d.day)).toEqual(["2026-11-30", "2026-11-28"]);
     expect(days[0].direction).toBe("slow down");
+  });
+});
+
+describe("FileRepository library", () => {
+  it("nests folders and files inside a theme", async () => {
+    const r = repo();
+    const t = await r.createTheme("Philosophy");
+    const outer = await r.createFolder(t.id, null, "Stoics");
+    const inner = await r.createFolder(t.id, outer.id, "Seneca");
+    const doc = await r.createDoc({ themeId: t.id, folderId: inner.id, title: "On time", kind: "lesson" });
+    expect((await r.listFolders(t.id)).find((f) => f.id === inner.id)?.parentId).toBe(outer.id);
+    expect(doc.folderId).toBe(inner.id);
+    const counts = await r.themeCounts();
+    expect(counts[0]).toMatchObject({ folders: 2, lessons: 1, notes: 0, captured: 0 });
+  });
+
+  it("refuses a folder from another theme", async () => {
+    const r = repo();
+    const a = await r.createTheme("A");
+    const b = await r.createTheme("B");
+    const fa = await r.createFolder(a.id, null, "x");
+    await expect(r.createFolder(b.id, fa.id, "y")).rejects.toThrow("Folder not found");
+    await expect(r.createDoc({ themeId: b.id, folderId: fa.id, title: "t", kind: "note" })).rejects.toThrow();
+  });
+
+  it("only deletes empty folders", async () => {
+    const r = repo();
+    const t = await r.createTheme("T");
+    const f = await r.createFolder(t.id, null, "F");
+    const d = await r.createDoc({ themeId: t.id, folderId: f.id, title: "x", kind: "note" });
+    await expect(r.deleteFolder(f.id)).rejects.toThrow("Only empty folders");
+    await r.deleteDoc(d.id);
+    await r.deleteFolder(f.id);
+    expect(await r.listFolders(t.id)).toEqual([]);
+  });
+
+  it("edits files and keeps their place", async () => {
+    const r = repo();
+    const t = await r.createTheme("T");
+    const d = await r.createDoc({ themeId: t.id, folderId: null, title: "Draft", kind: "note" });
+    const u = await r.updateDoc(d.id, { title: "Final", body: "text", kind: "lesson" });
+    expect(u).toMatchObject({ title: "Final", body: "text", kind: "lesson", folderId: null });
+    expect(Date.parse(u.updatedAt)).toBeGreaterThanOrEqual(Date.parse(d.updatedAt));
+  });
+
+  it("keeps morning direction and evening reflection on the same day", async () => {
+    const r = repo();
+    await r.setDirection("2026-12-02", "Move");
+    await r.setReflection("2026-12-02", "Moved");
+    expect(await r.getDay("2026-12-02")).toMatchObject({ direction: "Move", reflection: "Moved" });
   });
 });
