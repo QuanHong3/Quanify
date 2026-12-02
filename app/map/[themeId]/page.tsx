@@ -2,10 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
+import { isOwner } from "@/lib/auth/owner";
 import { NoteItem } from "@/components/NoteItem";
 import { PlanetLookForm } from "@/components/map/PlanetLookForm";
 import { ThemeSystem } from "@/components/map/ThemeSystem";
-import { DeleteFolderForm, NewDocForm, NewFolderForm } from "@/components/map/LibraryForms";
+import {
+  DeleteFolderForm,
+  NewDocForm,
+  NewFolderForm,
+} from "@/components/map/LibraryForms";
 import { getRepository } from "@/lib/data";
 import { clockTime, shortDate, themeColor } from "@/lib/domain/format";
 import { dayKeyFor } from "@/lib/domain/day";
@@ -14,7 +19,10 @@ import styles from "./theme.module.css";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: Promise<{ themeId: string }>; searchParams: Promise<{ folder?: string }> };
+type Params = {
+  params: Promise<{ themeId: string }>;
+  searchParams: Promise<{ folder?: string }>;
+};
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { themeId } = await params;
@@ -37,14 +45,21 @@ export default async function ThemePage({ params, searchParams }: Params) {
   const { themeId } = await params;
   const { folder: folderParam } = await searchParams;
   const repo = getRepository();
+  const owner = await isOwner();
   const theme = await repo.getTheme(themeId);
   if (!theme) notFound();
 
-  const [folders, docs] = await Promise.all([repo.listFolders(themeId), repo.listDocs(themeId)]);
-  const current = folderParam ? folders.find((f) => f.id === folderParam) ?? null : null;
+  const [folders, docs] = await Promise.all([
+    repo.listFolders(themeId),
+    repo.listDocs(themeId),
+  ]);
+  const current = folderParam
+    ? (folders.find((f) => f.id === folderParam) ?? null)
+    : null;
   if (folderParam && !current) notFound();
   const folderId = current?.id ?? null;
-  const captured = folderId ? [] : await repo.listThemeNotes(themeId);
+  // Notes captured on Today stay private: they are only loaded for the owner.
+  const captured = folderId || !owner ? [] : await repo.listThemeNotes(themeId);
 
   const childFolders = folders.filter((f) => f.parentId === folderId);
   const childDocs = docs.filter((d) => d.folderId === folderId);
@@ -52,7 +67,10 @@ export default async function ThemePage({ params, searchParams }: Params) {
   const files = childDocs.filter((d) => d.kind === "note");
   const hue = themeColor(theme.colorIndex);
   const path = trail(folders, folderId);
-  const isEmpty = childFolders.length === 0 && childDocs.length === 0 && captured.length === 0;
+  const isEmpty =
+    childFolders.length === 0 &&
+    childDocs.length === 0 &&
+    captured.length === 0;
   const placeName = current?.name ?? theme.name;
   const imageUrl = theme.look.imageStamp
     ? `/planet/${theme.id}?v=${encodeURIComponent(theme.look.imageStamp)}`
@@ -60,8 +78,11 @@ export default async function ThemePage({ params, searchParams }: Params) {
 
   return (
     <>
-      <TopBar current="map" />
-      <main className={styles.main} style={{ "--hue": hue } as React.CSSProperties}>
+      <TopBar current="map" visitor={!owner} />
+      <main
+        className={styles.main}
+        style={{ "--hue": hue } as React.CSSProperties}
+      >
         <div className={styles.wash} aria-hidden="true" />
         <nav aria-label="Where you are" className={styles.trail}>
           <ol>
@@ -69,7 +90,11 @@ export default async function ThemePage({ params, searchParams }: Params) {
               <Link href="/map">Map</Link>
             </li>
             <li>
-              {current ? <Link href={`/map/${themeId}`}>{theme.name}</Link> : <span aria-current="page">{theme.name}</span>}
+              {current ? (
+                <Link href={`/map/${themeId}`}>{theme.name}</Link>
+              ) : (
+                <span aria-current="page">{theme.name}</span>
+              )}
             </li>
             {path.map((f) => (
               <li key={f.id}>
@@ -99,38 +124,58 @@ export default async function ThemePage({ params, searchParams }: Params) {
               surface={theme.look.surface}
               image={imageUrl}
             />
-            {!current && !theme.isSelf && (
+            {owner && !current && !theme.isSelf && (
               <details className={styles.captured}>
                 <summary>
                   <h2 className={styles.h2}>Change this planet&rsquo;s look</h2>
-                  <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" className={styles.chevron}>
-                    <path d="M3 4.5 L6 7.5 L9 4.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 12 12"
+                    width="12"
+                    height="12"
+                    className={styles.chevron}
+                  >
+                    <path
+                      d="M3 4.5 L6 7.5 L9 4.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                    />
                   </svg>
                 </summary>
-                <PlanetLookForm themeId={themeId} hue={hue} surface={theme.look.surface} imageUrl={imageUrl} />
+                <PlanetLookForm
+                  themeId={themeId}
+                  hue={hue}
+                  surface={theme.look.surface}
+                  imageUrl={imageUrl}
+                />
               </details>
             )}
           </section>
 
           <div className={styles.side}>
-            <section className={styles.create} aria-label="Add to this place">
-              <NewDocForm
-                themeId={themeId}
-                folderId={folderId}
-                autoFocus={isEmpty}
-                prompt={
-                  isEmpty
-                    ? theme.isSelf && !current
-                      ? "What do you already know about yourself?"
-                      : `What do you already know about ${placeName}?`
-                    : "What do you want to write down?"
-                }
-              />
-              <div className={styles.folderForm}>
-                <h2 className={styles.h2}>New folder</h2>
-                <NewFolderForm themeId={themeId} folderId={folderId} />
-              </div>
-            </section>
+            {owner && (
+              <section className={styles.create} aria-label="Add to this place">
+                <NewDocForm
+                  themeId={themeId}
+                  folderId={folderId}
+                  autoFocus={isEmpty}
+                  prompt={
+                    isEmpty
+                      ? theme.isSelf && !current
+                        ? "What do you already know about yourself?"
+                        : `What do you already know about ${placeName}?`
+                      : "What do you want to write down?"
+                  }
+                />
+                <div className={styles.folderForm}>
+                  <h2 className={styles.h2}>New folder</h2>
+                  <NewFolderForm themeId={themeId} folderId={folderId} />
+                </div>
+              </section>
+            )}
+
+            {!owner && isEmpty && <p className={styles.rowMeta}>Nothing here yet.</p>}
 
             {childFolders.length > 0 && (
               <section aria-labelledby="folders-h">
@@ -140,16 +185,34 @@ export default async function ThemePage({ params, searchParams }: Params) {
                 <ul className={styles.list}>
                   {childFolders.map((f) => {
                     const inside =
-                      folders.filter((x) => x.parentId === f.id).length + docs.filter((d) => d.folderId === f.id).length;
+                      folders.filter((x) => x.parentId === f.id).length +
+                      docs.filter((d) => d.folderId === f.id).length;
                     return (
                       <li key={f.id}>
-                        <Link href={`/map/${themeId}?folder=${f.id}`} className={styles.row}>
-                          <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14">
-                            <circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--hue)" strokeDasharray="2 2" />
+                        <Link
+                          href={`/map/${themeId}?folder=${f.id}`}
+                          className={styles.row}
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            width="14"
+                            height="14"
+                          >
+                            <circle
+                              cx="8"
+                              cy="8"
+                              r="6.5"
+                              fill="none"
+                              stroke="var(--hue)"
+                              strokeDasharray="2 2"
+                            />
                             <circle cx="8" cy="8" r="3.5" fill="var(--hue)" />
                           </svg>
                           <span className={styles.rowTitle}>{f.name}</span>
-                          <span className={styles.rowMeta}>{inside === 0 ? "Empty" : `${inside} inside`}</span>
+                          <span className={styles.rowMeta}>
+                            {inside === 0 ? "Empty" : `${inside} inside`}
+                          </span>
                         </Link>
                       </li>
                     );
@@ -167,11 +230,23 @@ export default async function ThemePage({ params, searchParams }: Params) {
                   {lessons.map((d) => (
                     <li key={d.id}>
                       <Link href={`/doc/${d.id}`} className={styles.row}>
-                        <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14">
-                          <path d="M8 1 L10 6 L15 8 L10 10 L8 15 L6 10 L1 8 L6 6 Z" fill="var(--hue)" stroke="var(--ink)" strokeWidth="0.75" />
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 16 16"
+                          width="14"
+                          height="14"
+                        >
+                          <path
+                            d="M8 1 L10 6 L15 8 L10 10 L8 15 L6 10 L1 8 L6 6 Z"
+                            fill="var(--hue)"
+                            stroke="var(--ink)"
+                            strokeWidth="0.75"
+                          />
                         </svg>
                         <span className={styles.rowTitle}>{d.title}</span>
-                        <span className={styles.rowMeta}>{shortDate(dayKeyFor(new Date(d.updatedAt)))}</span>
+                        <span className={styles.rowMeta}>
+                          {shortDate(dayKeyFor(new Date(d.updatedAt)))}
+                        </span>
                       </Link>
                     </li>
                   ))}
@@ -188,11 +263,25 @@ export default async function ThemePage({ params, searchParams }: Params) {
                   {files.map((d) => (
                     <li key={d.id}>
                       <Link href={`/doc/${d.id}`} className={styles.row}>
-                        <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14">
-                          <rect x="4" y="4" width="8" height="8" transform="rotate(45 8 8)" fill="var(--hue)" />
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 16 16"
+                          width="14"
+                          height="14"
+                        >
+                          <rect
+                            x="4"
+                            y="4"
+                            width="8"
+                            height="8"
+                            transform="rotate(45 8 8)"
+                            fill="var(--hue)"
+                          />
                         </svg>
                         <span className={styles.rowTitle}>{d.title}</span>
-                        <span className={styles.rowMeta}>{shortDate(dayKeyFor(new Date(d.updatedAt)))}</span>
+                        <span className={styles.rowMeta}>
+                          {shortDate(dayKeyFor(new Date(d.updatedAt)))}
+                        </span>
                       </Link>
                     </li>
                   ))}
@@ -207,8 +296,19 @@ export default async function ThemePage({ params, searchParams }: Params) {
                     <h2 id="captured-h" className={styles.h2}>
                       Captured on Today ({captured.length})
                     </h2>
-                    <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" className={styles.chevron}>
-                      <path d="M3 4.5 L6 7.5 L9 4.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 12 12"
+                      width="12"
+                      height="12"
+                      className={styles.chevron}
+                    >
+                      <path
+                        d="M3 4.5 L6 7.5 L9 4.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.2"
+                      />
                     </svg>
                   </summary>
                   <ul className={styles.notes}>
@@ -218,7 +318,9 @@ export default async function ThemePage({ params, searchParams }: Params) {
                         note={n}
                         time={`${shortDate(n.day)}, ${clockTime(n.createdAt)}`}
                         hue={hue}
-                        annotationDates={Object.fromEntries(n.annotations.map((a) => [a.id, shortDate(a.day)]))}
+                        annotationDates={Object.fromEntries(
+                          n.annotations.map((a) => [a.id, shortDate(a.day)]),
+                        )}
                       />
                     ))}
                   </ul>
@@ -226,9 +328,13 @@ export default async function ThemePage({ params, searchParams }: Params) {
               </section>
             )}
 
-            {current && (
+            {owner && current && (
               <div className={styles.danger}>
-                <DeleteFolderForm id={current.id} themeId={themeId} parentId={current.parentId} />
+                <DeleteFolderForm
+                  id={current.id}
+                  themeId={themeId}
+                  parentId={current.parentId}
+                />
               </div>
             )}
           </div>

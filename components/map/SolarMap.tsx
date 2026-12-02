@@ -55,8 +55,11 @@ const DRAG_THRESHOLD = 6;
 export function SolarMap({
   planets,
   self,
+  readOnly = false,
 }: {
   planets: MapPlanet[];
+  /** Visitors can look and open, but not move planets. */
+  readOnly?: boolean;
   /** The self theme behind QUAN. */
   self: { id: string; description: string };
 }) {
@@ -146,7 +149,7 @@ export function SolarMap({
   };
 
   const onPointerDown = (e: React.PointerEvent, id: string) => {
-    if (e.button !== 0 || opening) return;
+    if (readOnly || e.button !== 0 || opening) return;
     drag.current = {
       id,
       pointer: e.pointerId,
@@ -198,6 +201,7 @@ export function SolarMap({
 
   // Arrow keys move a focused planet; Enter opens it (the link's own behaviour).
   const onKeyDown = (e: React.KeyboardEvent, planet: MapPlanet) => {
+    if (readOnly) return;
     const step = (e.shiftKey ? 40 : 10) * k;
     const delta: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -387,10 +391,11 @@ export function SolarMap({
               key={p.id}
               href={`/map/${p.id}`}
               className={styles.planet}
+              data-readonly={readOnly || undefined}
               data-opening={opening === p.id || undefined}
               data-dragging={dragging === p.id || undefined}
               style={{ "--hue": p.hue, "--i": i } as React.CSSProperties}
-              aria-label={`${p.name}: ${p.description}. Arrow keys move it.`}
+              aria-label={`${p.name}: ${p.description}.${readOnly ? "" : " Arrow keys move it."}`}
               onPointerDown={(e) => onPointerDown(e, p.id)}
               onPointerMove={(e) => onPointerMove(e, p)}
               onPointerUp={onPointerUp}

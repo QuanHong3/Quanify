@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
+import { isOwner } from "@/lib/auth/owner";
+import { wordCount } from "@/lib/domain/words";
 import { DocEditor } from "@/components/DocEditor";
 import { getRepository } from "@/lib/data";
 import { clockTime, shortDate, themeColor } from "@/lib/domain/format";
@@ -18,9 +20,20 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: doc?.title ?? "File" };
 }
 
+const VEIL_WORDS = ["quiet", "words", "kept", "for", "now", "a", "thought", "still", "growing", "here", "in", "the", "dark"];
+
+/** Neutral stand-in text about as long as the real writing (capped), so the blur has a shape. */
+function veil(words: number): string {
+  const n = Math.min(Math.max(words, 12), 220);
+  const out: string[] = [];
+  for (let i = 0; i < n; i++) out.push(VEIL_WORDS[(i * 7 + 3) % VEIL_WORDS.length]);
+  return out.join(" ");
+}
+
 export default async function DocPage({ params }: Params) {
   const { docId } = await params;
   const repo = getRepository();
+  const owner = await isOwner();
   const doc = await repo.getDoc(docId);
   if (!doc) notFound();
   const [theme, folders] = await Promise.all([repo.getTheme(doc.themeId), repo.listFolders(doc.themeId)]);
@@ -37,7 +50,7 @@ export default async function DocPage({ params }: Params) {
 
   return (
     <>
-      <TopBar current="map" />
+      <TopBar current="map" visitor={!owner} />
       <main className={styles.main} style={{ "--hue": themeColor(theme.colorIndex) } as React.CSSProperties}>
         <nav aria-label="Where this file lives" className={styles.trail}>
           <ol>
@@ -54,11 +67,33 @@ export default async function DocPage({ params }: Params) {
             ))}
           </ol>
         </nav>
-        <DocEditor
-          key={doc.id}
-          doc={doc}
-          lastSaved={`${shortDate(dayKeyFor(updated))}, ${clockTime(doc.updatedAt)}`}
-        />
+        {owner ? (
+          <DocEditor
+            key={doc.id}
+            doc={doc}
+            lastSaved={`${shortDate(dayKeyFor(updated))}, ${clockTime(doc.updatedAt)}`}
+          />
+        ) : (
+          <article className={styles.read} aria-labelledby="doc-title">
+            <p className={styles.readMeta}>
+              {doc.kind === "lesson" ? "Lesson" : "File"} · {shortDate(dayKeyFor(updated))}
+            </p>
+            <h1 id="doc-title" className={styles.readTitle}>
+              {doc.title}
+            </h1>
+            {doc.shared ? (
+              <div className={styles.readBody}>{doc.body}</div>
+            ) : (
+              <>
+                <p className={styles.privateNote}>The writing in this file is kept private.</p>
+                {/* Stand-in text only: the real words are never sent to a visitor. */}
+                <div className={`${styles.readBody} ${styles.veiled}`} aria-hidden="true">
+                  {veil(wordCount(doc.body))}
+                </div>
+              </>
+            )}
+          </article>
+        )}
       </main>
     </>
   );

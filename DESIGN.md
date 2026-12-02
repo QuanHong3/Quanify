@@ -196,7 +196,10 @@ A plain list of themes with counts sits under the chart.
 The theme planet in the centre; its folders as small ringed bodies on the inner ring; its files (diamonds) and lessons (four-point stars outlined in ink) on the outer ring; notes captured on Today as dust on a dotted far ring. Every node is a link. When a theme or folder opens, its nodes unfold out from the centre (760ms, staggered 35ms, ease-out; instant with reduced motion).
 
 ### Editor
-A "Show in Gallery" switch in the toolbar (off by default) publishes the file to the public Gallery; it saves with autosave.
+A "Show to visitors" switch in the toolbar (off by default) publishes the file to the public Gallery; it saves with autosave.
+
+### Visitors
+Visitors (no password) can open the Map, every planet, QUAN and file pages read-only: no drag, no forms, no Today. A file's title is always visible; its writing is replaced by neutral stand-in text under a 7px blur (the real words are never sent) until the owner turns on "Show to visitors", which also lists it in the Gallery. Notes captured on Today stay private. Every server action checks for the owner.
 
 ### Gallery
 Public reading page: header with the wordmark, then shared files newest first, each with its theme (diamond in hue), kind and date in chart caps, a light title and the body at 1.05rem/1.7, max 68ch. The owner sees a note that this is the visitors' view and a "Back to your space" link.

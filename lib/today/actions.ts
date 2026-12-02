@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { isOwner } from "@/lib/auth/owner";
 import { getRepository } from "@/lib/data";
 import { todayKey } from "@/lib/domain/day";
 
@@ -23,6 +24,7 @@ const directionSchema = z.string().trim().max(280, "Keep today's direction under
 const reflectionSchema = z.string().trim().max(4000, "Keep the reflection under 4,000 characters.");
 
 export async function saveReflection(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = reflectionSchema.safeParse(formData.get("reflection") ?? "");
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   try {
@@ -45,6 +47,7 @@ function fail(message: string): FormState {
 
 /** All writes go to today. Past days are sealed by construction. */
 export async function captureNote(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = noteSchema.safeParse({
     body: formData.get("body") ?? "",
     themeId: formData.get("themeId") || undefined,
@@ -66,6 +69,7 @@ export async function captureNote(_prev: FormState, formData: FormData): Promise
 }
 
 export async function saveDirection(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = directionSchema.safeParse(formData.get("direction") ?? "");
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   try {
@@ -79,6 +83,7 @@ export async function saveDirection(_prev: FormState, formData: FormData): Promi
 
 /** Annotations can be added to any note, including sealed ones: the note stays, a dated slip is added. */
 export async function annotateNote(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = annotationSchema.safeParse({
     noteId: formData.get("noteId") ?? "",
     body: formData.get("body") ?? "",

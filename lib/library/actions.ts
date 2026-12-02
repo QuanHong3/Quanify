@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { isOwner, requireOwner } from "@/lib/auth/owner";
 import { getRepository } from "@/lib/data";
 import { FolderNotEmptyError } from "@/lib/data/repository";
 import type { FormState } from "@/lib/today/actions";
@@ -22,6 +23,7 @@ const name = (what: string, max: number) =>
   z.string().trim().min(1, `Name the ${what} first.`).max(max, `Keep the ${what} name under ${max} characters.`);
 
 export async function createTheme(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = name("theme", 60).safeParse(formData.get("name") ?? "");
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   let themeId: string;
@@ -37,6 +39,7 @@ export async function createTheme(_prev: FormState, formData: FormData): Promise
 const folderSchema = z.object({ themeId: id, parentId: optionalId, name: name("folder", 80) });
 
 export async function createFolder(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = folderSchema.safeParse({
     themeId: formData.get("themeId"),
     parentId: formData.get("parentId") ?? undefined,
@@ -62,6 +65,7 @@ const newDocSchema = z.object({
 });
 
 export async function createDoc(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = newDocSchema.safeParse({
     themeId: formData.get("themeId"),
     folderId: formData.get("folderId") ?? undefined,
@@ -88,6 +92,7 @@ const updateDocSchema = z.object({
 });
 
 export async function saveDoc(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = updateDocSchema.safeParse({
     id: formData.get("id"),
     title: formData.get("title") ?? "",
@@ -107,6 +112,7 @@ export async function saveDoc(_prev: FormState, formData: FormData): Promise<For
 }
 
 export async function deleteDoc(formData: FormData): Promise<void> {
+  await requireOwner();
   const docId = id.parse(formData.get("id"));
   const repo = getRepository();
   const doc = await repo.getDoc(docId);
@@ -117,6 +123,7 @@ export async function deleteDoc(formData: FormData): Promise<void> {
 }
 
 export async function deleteFolder(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = z.object({ id, themeId: id, parentId: optionalId }).safeParse({
     id: formData.get("id"),
     themeId: formData.get("themeId"),
@@ -140,6 +147,7 @@ const positionSchema = z.object({
 
 /** Called from the map when a planet is dropped. Quiet: no redirect, no form state. */
 export async function moveTheme(themeId: string, x: number, y: number): Promise<{ ok: boolean }> {
+  await requireOwner();
   const parsed = positionSchema.safeParse({ themeId, x, y });
   if (!parsed.success) return { ok: false };
   try {
@@ -166,6 +174,7 @@ const lookSchema = z.object({
 
 /** Change how a theme's planet looks: its pattern, or the owner's own picture. */
 export async function setPlanetLook(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await isOwner())) return { ok: false, error: "Only the owner can change this.", stamp: Date.now() };
   const parsed = lookSchema.safeParse({
     themeId: formData.get("themeId"),
     surface: formData.get("surface") ?? "auto",

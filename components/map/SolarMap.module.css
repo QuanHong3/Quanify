@@ -173,6 +173,11 @@
   animation-delay: calc(var(--i) * 60ms);
 }
 
+.planet[data-readonly] {
+  cursor: pointer;
+  touch-action: auto;
+}
+
 .planet[data-dragging] {
   cursor: grabbing;
 }

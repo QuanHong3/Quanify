@@ -134,7 +134,7 @@ export function DocEditor({ doc, lastSaved }: { doc: Doc; lastSaved: string }) {
           </fieldset>
           <label className={styles.share}>
             <input type="checkbox" name="shared" defaultChecked={doc.shared} />
-            <span>Show in Gallery</span>
+            <span>Show to visitors</span>
           </label>
           <p
             className={`${styles.status} ${state.error ? styles.error : ""}`}

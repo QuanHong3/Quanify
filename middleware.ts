@@ -1,8 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth/session";
 
-/** Routes anyone can open. Everything else is the owner's private side. */
-const PUBLIC_PREFIXES = ["/unlock", "/gallery"];
+/**
+ * Routes anyone can open. Everything else is the owner's private side.
+ * The map, its planets and files are open to visitors read-only: those pages
+ * decide what a visitor may see, and every server action checks for the owner
+ * itself (lib/auth/owner.ts).
+ */
+const PUBLIC_PREFIXES = ["/unlock", "/gallery", "/map", "/doc", "/planet"];
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

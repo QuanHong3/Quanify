@@ -42,3 +42,48 @@
     padding-top: var(--s-6);
   }
 }
+
+/* Visitor view: read-only. */
+.read {
+  padding-top: var(--s-5);
+}
+
+.readMeta {
+  margin: 0 0 var(--s-3);
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.readTitle {
+  margin: 0 0 var(--s-5);
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--line);
+  font-weight: 300;
+  font-size: clamp(2rem, 1.5rem + 2.6vw, 3.2rem);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.readBody {
+  white-space: pre-wrap;
+  font-size: 1.08rem;
+  line-height: 1.7;
+  max-width: 70ch;
+}
+
+.privateNote {
+  margin: 0 0 var(--s-4);
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.veiled {
+  filter: blur(7px);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+  color: var(--ink-2);
+}

@@ -27,16 +27,20 @@ export default async function GalleryPage() {
         <Link href={isOwner ? "/" : "/gallery"} className={`${styles.mark} caps`}>
           Quanify
         </Link>
-        {isOwner && (
+        {isOwner ? (
           <Link href="/" className="btn btn-quiet">
             Back to your space
+          </Link>
+        ) : (
+          <Link href="/map" className="btn btn-quiet">
+            See the map
           </Link>
         )}
       </header>
 
       {isOwner && (
         <p className={styles.ownerNote}>
-          This is what visitors see. Turn on &ldquo;Show in Gallery&rdquo; in a file to add it here.
+          This is what visitors see. Turn on &ldquo;Show to visitors&rdquo; in a file to add it here and make its writing readable on the map.
         </p>
       )}
 

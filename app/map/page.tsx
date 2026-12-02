@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
+import { isOwner } from "@/lib/auth/owner";
 import { NewThemeForm } from "@/components/map/NewThemeForm";
 import { SolarMap, type MapPlanet } from "@/components/map/SolarMap";
 import { getRepository } from "@/lib/data";
@@ -33,6 +34,7 @@ const NONE = { folders: 0, notes: 0, lessons: 0, captured: 0, words: 0 };
 
 export default async function MapPage() {
   const repo = getRepository();
+  const owner = await isOwner();
   const self = await repo.selfTheme();
   const [all, counts] = await Promise.all([
     repo.listThemes(),
@@ -69,7 +71,7 @@ export default async function MapPage() {
 
   return (
     <>
-      <TopBar current="map" />
+      <TopBar current="map" visitor={!owner} />
       <main className={styles.main}>
         <h1 className="sr-only">Map of your themes</h1>
 
@@ -79,6 +81,7 @@ export default async function MapPage() {
             aria-label="Your themes as planets"
           >
             <SolarMap
+              readOnly={!owner}
               planets={planets}
               self={{
                 id: self.id,
@@ -86,7 +89,9 @@ export default async function MapPage() {
               }}
             />
             <p className={styles.hint}>
-              Drag a planet to move it. Tap or click it to open.
+              {owner
+                ? "Drag a planet to move it. Tap or click it to open."
+                : "Tap or click a planet to open it."}
             </p>
           </section>
 
@@ -121,18 +126,20 @@ export default async function MapPage() {
                 ))}
               </ul>
             </section>
-            <section aria-labelledby="new-theme" className={styles.newTheme}>
-              {themes.length === 0 ? (
-                <h2 id="new-theme" className={styles.question}>
-                  What is the first theme you want to map?
-                </h2>
-              ) : (
-                <h2 id="new-theme" className={styles.h2}>
-                  New theme
-                </h2>
-              )}
-              <NewThemeForm autoFocus={themes.length === 0} />
-            </section>
+            {owner && (
+              <section aria-labelledby="new-theme" className={styles.newTheme}>
+                {themes.length === 0 ? (
+                  <h2 id="new-theme" className={styles.question}>
+                    What is the first theme you want to map?
+                  </h2>
+                ) : (
+                  <h2 id="new-theme" className={styles.h2}>
+                    New theme
+                  </h2>
+                )}
+                <NewThemeForm autoFocus={themes.length === 0} />
+              </section>
+            )}
           </div>
         </>
       </main>
