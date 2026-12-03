@@ -1,0 +1,112 @@
+.main {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: var(--s-4) var(--s-4) var(--s-8);
+  display: grid;
+  gap: var(--s-6);
+}
+
+/* The system: every theme as a planet */
+.system {
+  margin-inline: calc(var(--s-4) * -1);
+  overflow: hidden;
+}
+
+.hint {
+  margin: var(--s-2) 0 0;
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.h2 {
+  margin: 0 0 var(--s-4);
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.under {
+  display: grid;
+  gap: var(--s-7);
+}
+
+.themeList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.themeRow {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "dot name"
+    ". count";
+  column-gap: var(--s-3);
+  align-items: center;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.themeRow > svg {
+  grid-area: dot;
+}
+
+.themeName {
+  grid-area: name;
+}
+
+/* inline-block so the row's hover underline stays on the name */
+.themeBlurb {
+  display: inline-block;
+  width: 100%;
+  margin-top: 2px;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+
+.themeCount {
+  grid-area: count;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.themeRow:hover .themeName {
+  text-decoration: underline;
+  text-decoration-color: var(--star);
+}
+
+.question {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.75rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+
+@media (min-width: 900px) {
+  .main {
+    padding: var(--s-5) var(--s-6) var(--s-8);
+  }
+
+  .system {
+    margin-inline: 0;
+  }
+
+  .under {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+  }
+
+  .themeRow {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "dot name count";
+  }
+}

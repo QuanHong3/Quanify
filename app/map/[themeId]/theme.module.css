@@ -1,0 +1,224 @@
+.main {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: var(--s-4) var(--s-4) var(--s-8);
+}
+
+.trail ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  font-size: var(--fs-caps);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.trail li + li::before {
+  content: "/";
+  margin-right: var(--s-2);
+  color: var(--line-strong);
+}
+
+.trail a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.trail a:hover {
+  color: var(--ink);
+}
+
+.trail [aria-current] {
+  color: var(--hue);
+}
+
+.title {
+  margin: var(--s-3) 0 0;
+  font-weight: 300;
+  font-size: clamp(2rem, 1.5rem + 2.6vw, 3.2rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.blurb {
+  margin: var(--s-2) 0 0;
+  max-width: 60ch;
+  color: var(--ink-2);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.edit {
+  margin-top: var(--s-2);
+  max-width: 560px;
+}
+
+.layout {
+  display: grid;
+  gap: var(--s-6);
+  margin-top: var(--s-4);
+}
+
+.chart {
+  margin-inline: calc(var(--s-4) * -1);
+}
+
+.side {
+  display: grid;
+  gap: var(--s-6);
+  align-content: start;
+}
+
+.create {
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-5) var(--s-4);
+  margin-inline: calc(var(--s-4) * -1);
+  background: var(--void-raised);
+  border-block: 1px solid var(--line);
+}
+
+.folderForm {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-4);
+}
+
+.h2 {
+  margin: 0 0 var(--s-3);
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  display: inline-block;
+}
+
+.list,
+.notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 48px;
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.rowTitle {
+  overflow-wrap: anywhere;
+}
+
+.row:hover .rowTitle {
+  text-decoration: underline;
+  text-decoration-color: var(--hue);
+}
+
+/* inline-block so the row's hover underline stays on the name */
+.rowBlurb {
+  display: inline-block;
+  width: 100%;
+  margin-top: 2px;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+
+.rowMeta {
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.captured summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  color: var(--ink-2);
+  min-height: 44px;
+}
+
+.chevron {
+  transition: transform 200ms var(--ease-out);
+}
+
+.captured[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.captured summary::-webkit-details-marker {
+  display: none;
+}
+
+.captured summary:hover .h2 {
+  color: var(--ink);
+}
+
+.danger {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-3);
+}
+
+@media (min-width: 1000px) {
+  .main {
+    padding: var(--s-5) var(--s-6) var(--s-8);
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+    gap: var(--s-7);
+  }
+
+  .chart {
+    margin-inline: 0;
+    position: sticky;
+    top: var(--s-4);
+  }
+
+  .create {
+    margin-inline: 0;
+    border: 1px solid var(--line);
+  }
+}
+
+/* Arriving from the map's dive: the planet's colour clears away. */
+.wash {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 30% 50%,
+    color-mix(in srgb, var(--hue) 45%, transparent),
+    color-mix(in srgb, var(--hue) 12%, var(--void)) 45%,
+    var(--void) 80%
+  );
+  animation: wash 700ms var(--ease-out) forwards;
+}
+
+@keyframes wash {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.linesSwitch {
+  margin: 0;
+  text-align: center;
+}
