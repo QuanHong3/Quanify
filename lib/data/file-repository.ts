@@ -100,9 +100,25 @@ export class FileRepository implements Repository {
 
   private async write(store: Store): Promise<void> {
     await fs.mkdir(path.dirname(this.file), { recursive: true });
-    const tmp = `${this.file}.${process.pid}.tmp`;
+    // A unique temp name, so two writes never share one file.
+    const tmp = `${this.file}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(store, null, 2));
-    await fs.rename(tmp, this.file);
+    // On Windows, antivirus, search indexing or a reader can lock the file for a
+    // moment, and the rename fails with EPERM/EBUSY/EACCES. Wait and try again.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await fs.rename(tmp, this.file);
+        return;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        const locked = code === "EPERM" || code === "EBUSY" || code === "EACCES";
+        if (!locked || attempt >= 8) {
+          await fs.rm(tmp, { force: true });
+          throw err;
+        }
+        await new Promise((r) => setTimeout(r, 25 * 2 ** attempt));
+      }
+    }
   }
 
   /** Serialise read-modify-write cycles within this process. */
