@@ -225,3 +225,8 @@ input[type="password"]:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The "Connection lines" switch: hides every drawn connection and its markers */
+html[data-lines="off"] .conn {
+  display: none;
+}

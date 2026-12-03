@@ -60,7 +60,10 @@ export function SolarMap({
   self,
   readOnly = false,
   links = [],
+  innerThemes = [],
 }: {
+  /** Themes with a connection between two of their own things (the self theme means QUAN). */
+  innerThemes?: string[];
   planets: MapPlanet[];
   /** Connections the owner drew, as pairs of theme ids (the self theme means QUAN). */
   links?: { a: string; b: string }[];
@@ -365,7 +368,13 @@ export function SolarMap({
           </g>
 
           {/* Connections the owner drew between themes */}
-          <g aria-hidden="true">
+          <g aria-hidden="true" className="conn">
+            {/* A ring on a planet whose own things are connected to each other */}
+            {innerThemes.map((id) => {
+              const p = id === self.id ? { x: CENTER.x, y: CENTER.y, r: ME_R } : placed.find((x) => x.id === id);
+              if (!p) return null;
+              return <circle key={`inner-${id}`} cx={p.x} cy={p.y} r={p.r + 16 * k} className={styles.innerRing} />;
+            })}
             {links.map(({ a, b }) => {
               const at = (id: string) =>
                 id === self.id ? { x: CENTER.x, y: CENTER.y } : placed.find((p) => p.id === id);

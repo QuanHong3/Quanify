@@ -18,8 +18,10 @@ import { dayKeyFor } from "@/lib/domain/day";
 import type { Folder, NodeRef } from "@/lib/domain/types";
 import { Connections } from "@/components/map/Connections";
 import { MoveFolderForm, type Choice } from "@/components/map/PlaceForms";
-import { allPlaces, loadLibrary } from "@/lib/library/everything";
-import { subtreeIds, viewPoint } from "@/lib/library/tree";
+import { allPlaces, loadLibrary, placeOf } from "@/lib/library/everything";
+import { subtreeIds, viewPoint, type ViewPoint } from "@/lib/library/tree";
+import { LinesToggle } from "@/components/map/LinesToggle";
+import type { Portal } from "@/components/map/ThemeSystem";
 import styles from "./theme.module.css";
 
 export const dynamic = "force-dynamic";
@@ -85,18 +87,37 @@ export default async function ThemePage({ params, searchParams }: Params) {
   // Connections, drawn between whatever shows them in this view.
   const lib = await loadLibrary(repo);
   const view = { themeId, folderId };
+  const keyOf = (v: ViewPoint) => (v.kind === "center" ? "center" : `${v.kind}:${v.id}`);
   const seen = new Set<string>();
-  const links = lib.connections.flatMap((c) => {
+  const links: { a: ViewPoint; b: ViewPoint }[] = [];
+  const inner = new Map<string, ViewPoint>();
+  const portals: Portal[] = [];
+  for (const c of lib.connections) {
     const a = viewPoint(c.a, view, lib.folders, lib.docs);
     const b = viewPoint(c.b, view, lib.folders, lib.docs);
-    if (!a || !b) return [];
-    const ka = a.kind === "center" ? "center" : `${a.kind}:${a.id}`;
-    const kb = b.kind === "center" ? "center" : `${b.kind}:${b.id}`;
-    const pair = [ka, kb].sort().join("|");
-    if (ka === kb || seen.has(pair)) return [];
-    seen.add(pair);
-    return [{ a, b }];
-  });
+    if (a && b) {
+      const ka = keyOf(a);
+      const kb = keyOf(b);
+      // Both ends inside the same child folder: mark that folder instead of drawing a line.
+      if (ka === kb) {
+        if (a.kind !== "center") inner.set(ka, a);
+        continue;
+      }
+      const pair = [ka, kb].sort().join("|");
+      if (seen.has(pair)) continue;
+      seen.add(pair);
+      links.push({ a, b });
+    } else if (a || b) {
+      // One end is outside this view: draw it to a far marker that opens the other end.
+      const from = (a ?? b)!;
+      const other = placeOf(lib, a ? c.b : c.a);
+      if (!other) continue;
+      const pair = `${keyOf(from)}|${other.key}`;
+      if (seen.has(pair)) continue;
+      seen.add(pair);
+      portals.push({ from, name: other.name, where: other.where || "Theme", href: other.href });
+    }
+  }
   const here: NodeRef = current ? { kind: "folder", id: current.id } : { kind: "theme", id: themeId };
 
   // Where this folder can move: the top of any theme, or into any folder outside itself.
@@ -195,7 +216,14 @@ export default async function ThemePage({ params, searchParams }: Params) {
               surface={theme.look.surface}
               image={imageUrl}
               links={links}
+              inner={[...inner.values()]}
+              portals={portals}
             />
+            {(links.length > 0 || inner.size > 0 || portals.length > 0) && (
+              <p className={styles.linesSwitch}>
+                <LinesToggle />
+              </p>
+            )}
             {owner && !current && !theme.isSelf && (
               <details className={styles.captured}>
                 <summary>

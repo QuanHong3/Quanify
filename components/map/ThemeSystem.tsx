@@ -20,7 +20,22 @@ interface Props {
   image?: string | null;
   /** Connections the owner drew, resolved to what is drawn in this view. */
   links?: { a: ViewPoint; b: ViewPoint }[];
+  /** Children that hold a connection between two things inside them. */
+  inner?: ViewPoint[];
+  /** Connections from something in this view to something outside it, drawn to a far marker. */
+  portals?: Portal[];
 }
+
+export interface Portal {
+  from: ViewPoint;
+  /** The other end, for the marker's label and link. */
+  name: string;
+  where: string;
+  href: string;
+}
+
+/** How far out the markers for things outside the view sit. */
+const PORTAL_R = 306;
 
 const SIZE = 640;
 const C = SIZE / 2;
@@ -44,7 +59,7 @@ function labelPlacement(angle: number) {
  * inner ring, its files and lessons on the outer ring, captured notes as dust.
  * Every node is a link. Nodes unfold from the centre when the view opens.
  */
-export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, docs, capturedCount, surface = null, image = null, links = [] }: Props) {
+export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, docs, capturedCount, surface = null, image = null, links = [], inner = [], portals = [] }: Props) {
   const innerR = 150;
   const outerR = folders.length ? 238 : 170;
   const dustR = 285;
@@ -59,6 +74,22 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
     const k = v.kind === "folder" ? folders.findIndex((f) => f.id === v.id) : docs.findIndex((d) => d.id === v.id);
     return k < 0 ? null : (v.kind === "folder" ? folderSlots : docSlots)[k];
   };
+
+  // Each marker sits out beyond its node, in the same direction; several from one node fan out.
+  const fan = new Map<string, number>();
+  const centerCount = portals.filter((p) => p.from.kind === "center").length;
+  const placedPortals = portals.flatMap((p) => {
+    const at = pointOf(p.from);
+    if (!at) return [];
+    const key = p.from.kind === "center" ? "center" : `${p.from.kind}:${p.from.id}`;
+    const n = fan.get(key) ?? 0;
+    fan.set(key, n + 1);
+    const angle =
+      p.from.kind === "center"
+        ? -Math.PI / 4 + (2 * Math.PI * n) / Math.max(centerCount, 1)
+        : Math.atan2(at.y - C, at.x - C) + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.24;
+    return [{ ...p, at, angle, x: C + Math.cos(angle) * PORTAL_R, y: C + Math.sin(angle) * PORTAL_R }];
+  });
 
   const unfold = (x: number, y: number) =>
     ({ "--dx": `${C - x}px`, "--dy": `${C - y}px`, "--i": i++ }) as React.CSSProperties;
@@ -86,7 +117,7 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
       ))}
 
       {/* Connections the owner drew between things in this view */}
-      <g aria-hidden="true">
+      <g aria-hidden="true" className="conn">
         {links.map(({ a, b }, n) => {
           const pa = pointOf(a);
           const pb = pointOf(b);
@@ -174,6 +205,39 @@ export function ThemeSystem({ themeId, centerLabel, centerKind, hue, folders, do
           </Link>
         );
       })}
+
+      {/* A ring on a child that holds a connection between two things inside it */}
+      <g aria-hidden="true" className="conn">
+        {inner.map((v) => {
+          const at = pointOf(v);
+          if (!at || v.kind === "center") return null;
+          return <circle key={`${v.kind}:${v.id}`} cx={at.x} cy={at.y} r={23} className={styles.innerRing} />;
+        })}
+      </g>
+
+      {/* Connections to things outside this view: a line out to a far marker that opens the other end */}
+      <g className="conn">
+        {placedPortals.map((p, k) => {
+          const { anchor, dy } = labelPlacement(p.angle);
+          return (
+            <Link key={k} href={p.href} className={styles.portal}>
+              <path d={arcPath(p.at.x, p.at.y, p.x, p.y, 0.12)} className={styles.link} />
+              <circle cx={p.x} cy={p.y} r={18} className={styles.hit} />
+              <circle cx={p.x} cy={p.y} r={9} className={styles.portalRing} />
+              <circle cx={p.x} cy={p.y} r={3.5} className={styles.portalDot} />
+              <text
+                x={p.x + Math.cos(p.angle) * 16}
+                y={p.y + Math.sin(p.angle) * 16 + dy}
+                textAnchor={anchor}
+                className={styles.portalLabel}
+              >
+                {short(p.name, 16)}
+              </text>
+              <title>{`Connected to ${p.name}${p.where ? ` (${p.where})` : ""}`}</title>
+            </Link>
+          );
+        })}
+      </g>
     </svg>
   );
 }

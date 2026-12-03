@@ -7,6 +7,7 @@ import { SolarMap, type MapPlanet } from "@/components/map/SolarMap";
 import { getRepository } from "@/lib/data";
 import { loadLibrary } from "@/lib/library/everything";
 import { locate } from "@/lib/library/tree";
+import { LinesToggle } from "@/components/map/LinesToggle";
 import { themeColor } from "@/lib/domain/format";
 import { defaultOffset, investment, relativeRadii } from "@/lib/map/layout";
 import styles from "./map.module.css";
@@ -48,10 +49,16 @@ export default async function MapPage() {
   // Connections between things in different themes become lines between their planets.
   const lib = await loadLibrary(repo);
   const seen = new Set<string>();
+  const innerThemes = new Set<string>();
   const links = lib.connections.flatMap((c) => {
     const a = locate(c.a, lib.folders, lib.docs)?.themeId;
     const b = locate(c.b, lib.folders, lib.docs)?.themeId;
-    if (!a || !b || a === b) return [];
+    if (!a || !b) return [];
+    // Both ends in one theme: a ring on that planet instead of a line.
+    if (a === b) {
+      innerThemes.add(a);
+      return [];
+    }
     const pair = [a, b].sort().join("|");
     if (seen.has(pair)) return [];
     seen.add(pair);
@@ -100,6 +107,7 @@ export default async function MapPage() {
               readOnly={!owner}
               planets={planets}
               links={links}
+              innerThemes={[...innerThemes]}
               self={{
                 id: self.id,
                 description: describe(countOf.get(self.id) ?? NONE),
@@ -110,6 +118,11 @@ export default async function MapPage() {
                 ? "Drag a planet to move it. Tap or click it to open."
                 : "Tap or click a planet to open it."}
             </p>
+            {lib.connections.length > 0 && (
+              <p className={styles.hint}>
+                <LinesToggle />
+              </p>
+            )}
           </section>
 
           <div className={styles.under}>

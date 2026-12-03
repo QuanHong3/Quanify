@@ -135,3 +135,51 @@
   stroke-linecap: round;
   pointer-events: none;
 }
+
+/* A child folder that holds a connection between two things inside it */
+.innerRing {
+  fill: none;
+  stroke: var(--star);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+
+/* A marker for the far end of a connection that leaves this view */
+.portal {
+  cursor: pointer;
+}
+
+.portalRing {
+  fill: var(--void);
+  stroke: var(--star);
+  stroke-width: 1.4;
+}
+
+.portalDot {
+  fill: var(--star);
+}
+
+.portalLabel {
+  fill: var(--star);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  transition: fill 160ms var(--ease-out);
+}
+
+.portal:hover .portalLabel,
+.portal:focus-visible .portalLabel {
+  fill: var(--star-hover);
+  text-decoration: underline;
+}
+
+.portal:hover .portalRing {
+  stroke-width: 2.2;
+}
+
+@media (max-width: 600px) {
+  .portalLabel {
+    font-size: 19px;
+  }
+}
