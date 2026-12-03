@@ -166,3 +166,18 @@ describe("FileRepository self theme and Gallery", () => {
     await expect(r.updateFolder("missing", { name: "x" })).rejects.toThrow(NotFoundError);
   });
 });
+
+describe("FileRepository on a busy disk", () => {
+  it("survives many reads and writes at the same moment", async () => {
+    const r = repo();
+    const t = await r.createTheme("Busy");
+    const work: Promise<unknown>[] = [];
+    for (let i = 0; i < 40; i++) {
+      work.push(r.createFolder(t.id, null, `F${i}`));
+      work.push(r.listThemes());
+      work.push(r.listFolders(t.id));
+    }
+    await Promise.all(work);
+    expect(await r.listFolders(t.id)).toHaveLength(40);
+  });
+});

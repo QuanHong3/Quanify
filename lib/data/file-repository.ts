@@ -65,6 +65,19 @@ interface Store {
 
 const EMPTY: Store = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [], connections: [] };
 
+/** Read the file, waiting out the brief Windows lock while it is being replaced. */
+async function readRetrying(file: string): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fs.readFile(file, "utf8");
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if ((code !== "EPERM" && code !== "EACCES" && code !== "EBUSY") || attempt >= 8) throw err;
+      await new Promise((r) => setTimeout(r, 25 * 2 ** attempt));
+    }
+  }
+}
+
 /** Drop every connection that touches one of these nodes. */
 function unlink(store: Store, gone: (ref: NodeRef) => boolean) {
   store.connections = store.connections.filter((c) => !gone(c.a) && !gone(c.b));
@@ -83,7 +96,7 @@ export class FileRepository implements Repository {
 
   private async read(): Promise<Store> {
     try {
-      const raw = JSON.parse(await fs.readFile(this.file, "utf8")) as Partial<Store> & { fields?: StoredTheme[] };
+      const raw = JSON.parse(await readRetrying(this.file)) as Partial<Store> & { fields?: StoredTheme[] };
       const store: Store = { ...structuredClone(EMPTY), ...raw };
       // Early development data used "fields" for themes.
       if (raw.fields && !raw.themes) store.themes = raw.fields;
