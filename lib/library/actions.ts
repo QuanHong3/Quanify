@@ -9,6 +9,7 @@ import { FolderNotEmptyError, InvalidMoveError, ThemeNameTakenError } from "@/li
 import { loadLibrary, parseRef } from "@/lib/library/everything";
 import type { FormState } from "@/lib/today/actions";
 import { SURFACES } from "@/lib/domain/types";
+import { cleanDocHtml } from "@/lib/domain/sanitize";
 
 function fail(message: string): FormState {
   return { ok: false, error: message, stamp: Date.now() };
@@ -225,7 +226,7 @@ export async function createDoc(_prev: FormState, formData: FormData): Promise<F
 const updateDocSchema = z.object({
   id,
   title: z.string().trim().min(1, "A file needs a title.").max(160, "Keep the title under 160 characters."),
-  body: z.string().max(100000, "This file is too long to save in one piece."),
+  body: z.string().max(400000, "This file is too long to save in one piece."),
   kind: z.enum(["note", "lesson"]),
   shared: z.boolean(),
 });
@@ -241,6 +242,8 @@ export async function saveDoc(_prev: FormState, formData: FormData): Promise<For
   });
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const { id: docId, ...patch } = parsed.data;
+  // Only what the editor makes is kept: no scripts, styles or outside pictures.
+  patch.body = cleanDocHtml(patch.body);
   try {
     await getRepository().updateDoc(docId, patch);
   } catch {
@@ -248,6 +251,25 @@ export async function saveDoc(_prev: FormState, formData: FormData): Promise<For
   }
   revalidatePath("/", "layout");
   return { ok: true, error: null, stamp: Date.now() };
+}
+
+/** About 2 MB of picture once shrunk in the browser. */
+const IMAGE_MAX = 2_800_000;
+
+/** Keep a picture pasted or dropped into a file. Returns where it is served, or an error. */
+export async function uploadDocImage(docId: string, dataUrl: string): Promise<{ src: string } | { error: string }> {
+  if (!(await isOwner())) return { error: "Only the owner can change this." };
+  if (typeof docId !== "string" || !/^[\w-]{1,64}$/.test(docId)) return { error: "That file couldn't be found." };
+  if (typeof dataUrl !== "string" || !/^data:image\/(webp|jpeg|png|gif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
+    return { error: "Only pictures can be pasted here." };
+  }
+  if (dataUrl.length > IMAGE_MAX) return { error: "That picture is too big. Try a smaller one." };
+  try {
+    const { id: imageId } = await getRepository().saveDocImage(docId, dataUrl);
+    return { src: `/doc/${docId}/image/${imageId}` };
+  } catch {
+    return { error: "The picture couldn't be saved. Try again." };
+  }
 }
 
 export async function deleteDoc(formData: FormData): Promise<void> {

@@ -94,6 +94,10 @@ export interface Repository {
   getDoc(id: string): Promise<Doc | null>;
   createDoc(input: NewDoc): Promise<Doc>;
   updateDoc(id: string, patch: DocPatch): Promise<Doc>;
+  /** Keep a picture pasted into a file. `dataUrl` is an already-shrunk image data URL. */
+  saveDocImage(docId: string, dataUrl: string): Promise<{ id: string }>;
+  /** A picture stored with a file, or null. */
+  getDocImage(id: string): Promise<{ docId: string; dataUrl: string } | null>;
   /** Move a file to the top of a theme (folderId null) or into a folder of that theme. */
   moveDoc(id: string, to: { themeId: string; folderId: string | null }): Promise<Doc>;
   deleteDoc(id: string): Promise<void>;

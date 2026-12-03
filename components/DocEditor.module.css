@@ -88,22 +88,6 @@
   border-bottom-color: var(--star);
 }
 
-.editor .body {
-  min-height: 50vh;
-  resize: none;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  font-size: 1.08rem;
-  line-height: 1.7;
-  max-width: 70ch;
-  overflow: hidden;
-}
-
-.editor .body:focus-visible {
-  outline: none;
-}
-
 .footer {
   margin-top: var(--s-7);
   padding-top: var(--s-3);
@@ -174,4 +158,142 @@
 
 .share:hover span {
   color: var(--ink);
+}
+
+.writing {
+  max-width: 70ch;
+}
+
+.body {
+  min-height: 50vh;
+  font-size: 1.08rem;
+  line-height: 1.7;
+  outline: none;
+  caret-color: var(--star);
+}
+
+/* The hint shown on an empty line */
+.body :global(.is-empty)::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--ink-3);
+  opacity: 0.7;
+}
+
+.body :global(.ProseMirror-selectednode) {
+  outline: 2px solid var(--star);
+  outline-offset: 2px;
+}
+
+/* Formatting row: sits under the save row and stays in view while writing */
+.format {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line);
+}
+
+.group {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.tool {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 var(--s-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+
+.tool:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--void-raised);
+}
+
+.tool[aria-pressed="true"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--hue) 22%, transparent);
+  border-color: color-mix(in srgb, var(--hue) 40%, transparent);
+}
+
+.tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tool:focus-visible {
+  outline: 1px solid var(--star);
+  outline-offset: -1px;
+}
+
+.bold {
+  font-weight: 700;
+}
+.italic {
+  font-style: italic;
+}
+.underline {
+  text-decoration: underline;
+}
+.strike {
+  text-decoration: line-through;
+}
+
+/* The "/" menu */
+.slash {
+  position: fixed;
+  z-index: 20;
+  width: 260px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: var(--s-1);
+  background: var(--void-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.slashItem {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slashItem[aria-selected="true"] {
+  background: color-mix(in srgb, var(--hue) 22%, transparent);
+}
+
+.slashHint {
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.slashEmpty {
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--fs-small);
+  color: var(--ink-3);
 }

@@ -427,6 +427,21 @@ export class SupabaseRepository implements Repository {
     }));
   }
 
+  async saveDocImage(docId: string, dataUrl: string): Promise<{ id: string }> {
+    const row = must<{ id: string }>(
+      await this.db.from("doc_images").insert({ doc_id: docId, data_url: dataUrl }).select("id").single(),
+    );
+    return { id: row.id };
+  }
+
+  async getDocImage(id: string): Promise<{ docId: string; dataUrl: string } | null> {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+    const row = must<{ doc_id: string; data_url: string } | null>(
+      await this.db.from("doc_images").select("doc_id, data_url").eq("id", id).maybeSingle(),
+    );
+    return row ? { docId: row.doc_id, dataUrl: row.data_url } : null;
+  }
+
   async deleteDoc(id: string): Promise<void> {
     must(await this.db.from("docs").delete().eq("id", id));
     await this.unlink("doc", id);

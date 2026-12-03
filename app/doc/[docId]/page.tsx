@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { isOwner } from "@/lib/auth/owner";
 import { wordCount } from "@/lib/domain/words";
+import { safeDocHtml } from "@/lib/domain/sanitize";
 import { DocEditor } from "@/components/DocEditor";
 import { getRepository } from "@/lib/data";
 import { Connections } from "@/components/map/Connections";
@@ -97,7 +98,7 @@ export default async function DocPage({ params }: Params) {
               {doc.title}
             </h1>
             {doc.shared ? (
-              <div className={styles.readBody}>{doc.body}</div>
+              <div className={`${styles.readBody} prose`} dangerouslySetInnerHTML={{ __html: safeDocHtml(doc.body) }} />
             ) : (
               <>
                 <p className={styles.privateNote}>The writing in this file is kept private.</p>

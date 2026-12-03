@@ -366,6 +366,51 @@ export class FileRepository implements Repository {
     });
   }
 
+  /** Pictures live next to the store, one small JSON file each, so the main file stays light. */
+  private imageFile(id: string): string {
+    return path.join(path.dirname(this.file), "images", `${id}.json`);
+  }
+
+  async saveDocImage(docId: string, dataUrl: string): Promise<{ id: string }> {
+    const store = await this.read();
+    if (!store.docs.some((d) => d.id === docId)) throw new NotFoundError("File");
+    const id = randomUUID();
+    const file = this.imageFile(id);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, JSON.stringify({ docId, dataUrl }));
+    return { id };
+  }
+
+  async getDocImage(id: string): Promise<{ docId: string; dataUrl: string } | null> {
+    if (!/^[\w-]{1,64}$/.test(id)) return null;
+    try {
+      return JSON.parse(await readRetrying(this.imageFile(id))) as { docId: string; dataUrl: string };
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw err;
+    }
+  }
+
+  /** Remove the pictures that belonged to a deleted file. */
+  private async dropDocImages(docId: string): Promise<void> {
+    const dir = path.join(path.dirname(this.file), "images");
+    let names: string[];
+    try {
+      names = await fs.readdir(dir);
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      const file = path.join(dir, name);
+      try {
+        const image = JSON.parse(await fs.readFile(file, "utf8")) as { docId?: string };
+        if (image.docId === docId) await fs.rm(file, { force: true });
+      } catch {
+        // An unreadable picture file is left alone.
+      }
+    }
+  }
+
   moveDoc(id: string, to: { themeId: string; folderId: string | null }): Promise<Doc> {
     return this.mutate((store) => {
       const doc = store.docs.find((d) => d.id === id);
@@ -394,12 +439,13 @@ export class FileRepository implements Repository {
       }));
   }
 
-  deleteDoc(id: string): Promise<void> {
-    return this.mutate((store) => {
+  async deleteDoc(id: string): Promise<void> {
+    await this.mutate((store) => {
       if (!store.docs.some((d) => d.id === id)) throw new NotFoundError("File");
       store.docs = store.docs.filter((d) => d.id !== id);
       unlink(store, (r) => r.kind === "doc" && r.id === id);
     });
+    await this.dropDocImages(id);
   }
 
   // Connections

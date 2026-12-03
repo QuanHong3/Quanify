@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { themeColor } from "@/lib/domain/format";
+import { safeDocHtml } from "@/lib/domain/sanitize";
 import styles from "./gallery.module.css";
 
 export const metadata: Metadata = {
@@ -68,7 +69,7 @@ export default async function GalleryPage() {
                   <h2 id={`t-${d.id}`} className={styles.pieceTitle}>
                     {d.title}
                   </h2>
-                  <div className={styles.body}>{d.body}</div>
+                  <div className={`${styles.body} prose`} dangerouslySetInnerHTML={{ __html: safeDocHtml(d.body) }} />
                 </article>
               </li>
             ))}
