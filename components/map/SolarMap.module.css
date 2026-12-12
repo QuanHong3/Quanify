@@ -344,3 +344,35 @@
     opacity: 0;
   }
 }
+
+/* A centre waiting for its name: a slow breath of light around it. */
+.unnamed {
+  cursor: default;
+}
+.unnamed .shine {
+  animation: waiting 3.2s ease-in-out infinite;
+}
+.unnamed .halo {
+  stroke: var(--quan);
+  animation: waiting 3.2s ease-in-out infinite;
+}
+@keyframes waiting {
+  0%,
+  100% {
+    opacity: 0.08;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* The name, just given, settles in under the planet. */
+.justNamed {
+  animation: name-in 1400ms var(--ease-out) 200ms both;
+}
+@keyframes name-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.9em;
+  }
+}
