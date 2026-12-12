@@ -22,7 +22,7 @@ const monthShort = (month: string) =>
 /** Every sealed day, one month at a time, so the past stays easy to reread. */
 export default async function DaysPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const repo = await getRepository();
-  if (!(await repo.findSelfTheme())) redirect("/welcome");
+  if (!(await repo.findSelfTheme())) redirect("/map");
   const today = todayKey();
   const all = await repo.listRecentDays(today, MAX_DAYS);
 

@@ -26,7 +26,7 @@ export default async function TodayPage() {
   const today = todayKey();
   const found = await repo.findSelfTheme();
   // A new account names its centre planet first.
-  if (!found) redirect("/welcome");
+  if (!found) redirect("/map");
   const self = found;
   const [day, all, todayNotes, recentDays] = await Promise.all([
     repo.getDay(today),

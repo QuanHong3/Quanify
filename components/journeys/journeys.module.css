@@ -1,0 +1,270 @@
+/* Journeys: constellations that converge on a goal. */
+
+.view {
+  display: grid;
+  gap: var(--s-6);
+}
+
+.sky {
+  overflow-x: auto;
+  display: grid;
+  justify-content: center;
+  border-block: 1px solid var(--line);
+  padding-block: var(--s-3);
+  -webkit-overflow-scrolling: touch;
+}
+
+.sky svg {
+  display: block;
+  max-width: none;
+}
+
+.line {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.lineLit {
+  stroke: var(--ink-2);
+  stroke-width: 1.25;
+}
+
+.star {
+  fill: var(--void);
+  stroke: var(--ink-3);
+  stroke-width: 1.25;
+  transition: fill 400ms var(--ease-out), stroke 400ms var(--ease-out);
+}
+
+.starLit {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  transition: fill 400ms var(--ease-out), stroke 400ms var(--ease-out);
+}
+
+.goalStar {
+  fill: var(--star);
+}
+
+.starButton {
+  cursor: pointer;
+  outline: none;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.selected {
+  fill: none;
+  stroke: var(--star);
+  stroke-width: 1;
+}
+
+.starButton:focus-visible .hit {
+  stroke: var(--star);
+  stroke-width: 1;
+}
+
+.label {
+  fill: var(--ink-2);
+  font-size: 13px;
+}
+
+.starButton[aria-pressed="true"] .label {
+  fill: var(--ink);
+}
+
+.goalLabel {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+}
+
+.panel {
+  display: grid;
+  gap: var(--s-5);
+  max-width: 640px;
+}
+
+.goalName,
+.stepTitle {
+  margin: 0;
+  font-size: clamp(1.2rem, 1rem + 1vw, 1.5rem);
+  font-weight: 300;
+  color: var(--ink);
+}
+
+.doneRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.doneRow input,
+.treeRow input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--ink);
+}
+
+.ask {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.question {
+  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.75rem);
+  font-weight: 300;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.inline {
+  display: grid;
+  gap: var(--s-2);
+}
+
+@media (min-width: 600px) {
+  .inline {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.status {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.hint {
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.edit {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.edit > summary {
+  justify-self: start;
+  list-style: none;
+}
+
+.edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.edit[open] > summary {
+  margin-bottom: var(--s-3);
+}
+
+.removeRow {
+  margin: var(--s-3) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+
+.h2 {
+  margin: 0 0 var(--s-4);
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.outline {
+  max-width: 720px;
+}
+
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tree .tree {
+  padding-left: var(--s-5);
+  border-left: 1px solid var(--line);
+  margin-left: 10px;
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+}
+
+.treeTitle {
+  all: unset;
+  cursor: pointer;
+  color: var(--ink-2);
+  padding-block: var(--s-2);
+}
+
+.treeTitle:hover,
+.treeRow[data-selected] .treeTitle {
+  color: var(--ink);
+}
+
+.treeTitle:focus-visible {
+  outline: 1px solid var(--star);
+  outline-offset: 2px;
+}
+
+/* The list of journeys */
+
+.mini {
+  width: 100%;
+  height: 72px;
+}
+
+.journeys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+
+@media (min-width: 700px) {
+  .journeys {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}
+
+.card {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color 200ms var(--ease-out);
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--line-strong);
+}
+
+.cardTitle {
+  margin: 0;
+  font-weight: 300;
+  font-size: 1.15rem;
+}

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
-import { redirect } from "next/navigation";
 import { isOwner } from "@/lib/auth/owner";
 import { SELF_NAME } from "@/lib/domain/self";
 import { NewThemeForm } from "@/components/map/NewThemeForm";
+import { NameCentreForm } from "../unlock/AuthForms";
 import { SolarMap, type MapPlanet } from "@/components/map/SolarMap";
 import { getRepository } from "@/lib/data/space";
 import { loadLibrary } from "@/lib/library/everything";
@@ -37,14 +37,14 @@ function describe(c: {
 
 const NONE = { folders: 0, notes: 0, lessons: 0, captured: 0, words: 0 };
 
-export default async function MapPage({ searchParams }: { searchParams: Promise<{ arrived?: string }> }) {
-  const { arrived } = await searchParams;
+export default async function MapPage({ searchParams }: { searchParams: Promise<{ arrived?: string; named?: string }> }) {
+  const { arrived, named } = await searchParams;
   const repo = (await getRepository());
   const owner = await isOwner();
   const found = await repo.findSelfTheme();
-  // A new account names its centre planet first.
-  if (owner && !found) redirect("/welcome");
-  const self = found ?? { id: "self", name: SELF_NAME, colorIndex: -1, description: null };
+  // A new account names its centre planet first, right here on its own map.
+  const unnamed = owner && !found;
+  const self = found ?? { id: "self", name: unnamed ? "" : SELF_NAME, colorIndex: -1, description: null };
   const [all, counts] = await Promise.all([
     repo.listThemes(),
     repo.themeCounts(),
@@ -115,6 +115,8 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
               links={links}
               innerThemes={[...innerThemes]}
               arrivedId={owner ? arrived : undefined}
+              unnamed={unnamed}
+              namedNow={owner && named === "1"}
               self={{
                 id: self.id,
                 name: self.name,
@@ -122,7 +124,9 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
               }}
             />
             <p className={styles.hint}>
-              {!owner
+              {unnamed
+                ? ""
+                : !owner
                 ? "Tap or click a planet to open it."
                 : arrived && themes.some((t) => t.id === arrived)
                   ? `${themes.find((t) => t.id === arrived)!.name} is in orbit. Tap it to start writing there.`
@@ -137,7 +141,19 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
             )}
           </section>
 
+          {unnamed ? (
+            <div className={styles.under}>
+              <section className={styles.newTheme}>
+                <p className={styles.lead}>At the centre of your map sits one planet: you. Everything you learn will orbit it.</p>
+                <h2 id="page-heading" className={styles.question}>
+                  What should the planet at your centre be called?
+                </h2>
+                <NameCentreForm suggestion="" />
+              </section>
+            </div>
+          ) : (
           <div className={styles.under}>
+            {themes.length > 0 && (
             <section aria-labelledby="all-themes">
               <h2 id="all-themes" className={styles.h2}>
                 Themes
@@ -173,6 +189,7 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
                 ))}
               </ul>
             </section>
+            )}
             {owner && (
               <section aria-labelledby="new-theme" className={styles.newTheme}>
                 {themes.length === 0 ? (
@@ -188,6 +205,7 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
               </section>
             )}
           </div>
+          )}
         </>
       </main>
     </>

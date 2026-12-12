@@ -1,0 +1,32 @@
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--s-5) var(--s-4) var(--s-8);
+  display: grid;
+  gap: var(--s-6);
+}
+
+.title,
+.goal {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(2.1rem, 1.5rem + 3vw, 3.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.begin {
+  max-width: 640px;
+}
+
+.back {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+@media (min-width: 900px) {
+  .main {
+    padding: var(--s-6) var(--s-6) var(--s-8);
+  }
+}

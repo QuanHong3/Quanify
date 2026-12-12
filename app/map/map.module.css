@@ -110,3 +110,9 @@
     grid-template-areas: "dot name count";
   }
 }
+
+.lead {
+  margin: 0 0 var(--s-3);
+  color: var(--ink-2);
+  max-width: 44ch;
+}

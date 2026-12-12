@@ -61,7 +61,13 @@ export function SolarMap({
   links = [],
   innerThemes = [],
   arrivedId,
+  unnamed = false,
+  namedNow = false,
 }: {
+  /** A new account's centre has no name yet: it can't be opened, and shows no label. */
+  unnamed?: boolean;
+  /** The centre was just named: its label fades in. */
+  namedNow?: boolean;
   /** A theme just created: its planet is shown arriving in its orbit. */
   arrivedId?: string;
   /** Themes with a connection between two of their own things (the self theme means QUAN). */
@@ -382,6 +388,15 @@ export function SolarMap({
           </g>
 
           {/* QUAN, the centre everything turns around: the owner's own notes */}
+          {unnamed ? (
+            <g className={`${styles.planet} ${styles.me} ${styles.unnamed}`} aria-hidden="true">
+              <g transform={`translate(${CENTER.x} ${CENTER.y})`}>
+                <circle r={ME_R * 1.7} className={styles.shine} mask="url(#shine-fade)" />
+                <MePlanet r={ME_R} />
+                <circle r={ME_R + 10} className={styles.halo} />
+              </g>
+            </g>
+          ) : (
           <a
             href={`/map/${self.id}`}
             className={`${styles.planet} ${styles.me}`}
@@ -403,11 +418,12 @@ export function SolarMap({
                 </g>
                 <circle r={ME_R + 10} className={styles.halo} />
               </g>
-              <text y={ME_R + 16 + 18 * k} textAnchor="middle" className={styles.meLabel}>
+              <text y={ME_R + 16 + 18 * k} textAnchor="middle" className={`${styles.meLabel} ${namedNow ? styles.justNamed : ""}`}>
                 {self.name.toUpperCase()}
               </text>
             </g>
           </a>
+          )}
 
           {placed.map((p, i) => (
             <a

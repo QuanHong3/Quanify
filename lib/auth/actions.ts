@@ -92,7 +92,7 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     throw err;
   }
   await startSession(id);
-  redirect("/welcome");
+  redirect("/map");
 }
 
 /**
@@ -127,7 +127,8 @@ export async function claimSpace(_prev: AuthState, form: FormData): Promise<Auth
 export async function nameCentre(_prev: AuthState, form: FormData): Promise<AuthState> {
   const me = await requireOwner();
   const name = text(form, "name");
-  if (name.length < 1 || name.length > 40) return { error: "Give it a name of up to 40 characters." };
+  if (name.length < 1) return { error: "Give it a name first." };
+  if (name.length > 40) return { error: "Keep it to 40 characters or fewer." };
   const repo = repositoryFor(me);
   const existing = await repo.findSelfTheme();
   if (existing) {
@@ -135,7 +136,8 @@ export async function nameCentre(_prev: AuthState, form: FormData): Promise<Auth
   } else {
     await repo.selfTheme(name);
   }
-  redirect("/map");
+  // Back to the same map, where the name now appears under the centre.
+  redirect("/map?named=1");
 }
 
 export async function lock(): Promise<void> {

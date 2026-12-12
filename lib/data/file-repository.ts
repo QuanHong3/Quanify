@@ -7,6 +7,8 @@ import { SELF_NAME } from "@/lib/domain/self";
 import type {
   Annotation,
   Connection,
+  Journey,
+  JourneyStep,
   Day,
   DayKey,
   Doc,
@@ -65,6 +67,8 @@ interface Store {
   annotations: Annotation[];
   days: Day[];
   connections: Connection[];
+  journeys: Journey[];
+  steps: JourneyStep[];
 }
 
 /** An account as kept on disk. */
@@ -73,9 +77,9 @@ type StoredAccount = Account & { passwordHash: string | null };
 /** The whole file: every account's rows, each stamped with ownerId. */
 type FullStore = { [K in keyof Store]: (Store[K][number] & { ownerId?: string })[] } & { accounts: StoredAccount[] };
 
-const SPACE_KEYS = ["themes", "folders", "docs", "notes", "annotations", "days", "connections"] as const;
+const SPACE_KEYS = ["themes", "folders", "docs", "notes", "annotations", "days", "connections", "journeys", "steps"] as const;
 
-const EMPTY: FullStore = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [], connections: [], accounts: [] };
+const EMPTY: FullStore = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [], connections: [], journeys: [], steps: [], accounts: [] };
 
 /** Read the file, waiting out the brief Windows lock while it is being replaced. */
 async function readRetrying(file: string): Promise<string> {
@@ -616,6 +620,79 @@ export class FileRepository implements Repository {
   deleteConnection(id: string): Promise<void> {
     return this.mutate((store) => {
       store.connections = store.connections.filter((c) => c.id !== id);
+    });
+  }
+
+  // Journeys
+
+  async listJourneys(): Promise<Journey[]> {
+    const { journeys } = await this.read();
+    return [...journeys].sort((x, y) => byTime(x.createdAt, y.createdAt));
+  }
+
+  async getJourney(id: string): Promise<Journey | null> {
+    const found = (await this.read()).journeys.find((j) => j.id === id);
+    return found ? { ...found } : null;
+  }
+
+  createJourney(title: string): Promise<Journey> {
+    return this.mutate((store) => {
+      const journey: Journey = { id: randomUUID(), title, createdAt: new Date().toISOString() };
+      store.journeys.push(journey);
+      return { ...journey };
+    });
+  }
+
+  renameJourney(id: string, title: string): Promise<void> {
+    return this.mutate((store) => {
+      const j = store.journeys.find((x) => x.id === id);
+      if (!j) throw new NotFoundError("Journey");
+      j.title = title;
+    });
+  }
+
+  deleteJourney(id: string): Promise<void> {
+    return this.mutate((store) => {
+      store.journeys = store.journeys.filter((j) => j.id !== id);
+      store.steps = store.steps.filter((st) => st.journeyId !== id);
+    });
+  }
+
+  async listSteps(journeyId?: string): Promise<JourneyStep[]> {
+    const { steps } = await this.read();
+    return steps
+      .filter((st) => !journeyId || st.journeyId === journeyId)
+      .sort((x, y) => byTime(x.createdAt, y.createdAt))
+      .map((st) => ({ ...st }));
+  }
+
+  addStep(journeyId: string, leadsTo: string | null, title: string): Promise<JourneyStep> {
+    return this.mutate((store) => {
+      if (!store.journeys.some((j) => j.id === journeyId)) throw new NotFoundError("Journey");
+      if (leadsTo && !store.steps.some((st) => st.id === leadsTo && st.journeyId === journeyId)) {
+        throw new NotFoundError("Step");
+      }
+      const step: JourneyStep = { id: randomUUID(), journeyId, leadsTo, title, doneAt: null, createdAt: new Date().toISOString() };
+      store.steps.push(step);
+      return { ...step };
+    });
+  }
+
+  updateStep(id: string, patch: { title?: string; done?: boolean }): Promise<void> {
+    return this.mutate((store) => {
+      const st = store.steps.find((x) => x.id === id);
+      if (!st) throw new NotFoundError("Step");
+      if (patch.title !== undefined) st.title = patch.title;
+      if (patch.done !== undefined) st.doneAt = patch.done ? (st.doneAt ?? new Date().toISOString()) : null;
+    });
+  }
+
+  deleteStep(id: string): Promise<void> {
+    return this.mutate((store) => {
+      const st = store.steps.find((x) => x.id === id);
+      if (!st) return;
+      for (const before of store.steps) if (before.leadsTo === id) before.leadsTo = st.leadsTo;
+      store.steps = store.steps.filter((x) => x.id !== id);
     });
   }
 
