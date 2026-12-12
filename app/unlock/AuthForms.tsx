@@ -139,10 +139,21 @@ export function NameCentreForm({ suggestion }: { suggestion: string }) {
   const [state, action, pending] = useActionState(nameCentre, initial);
   return (
     <form onSubmit={keepFields(action)} className={styles.form}>
-      <label htmlFor="name" className={styles.label}>
-        Name it
-      </label>
-      <input id="name" name="name" defaultValue={suggestion} required maxLength={40} autoFocus autoComplete="off" />
+      <input
+        id="name"
+        name="name"
+        aria-labelledby="page-heading"
+        aria-describedby="name-hint"
+        defaultValue={suggestion}
+        placeholder="Your name, a nickname, anything"
+        required
+        maxLength={40}
+        autoFocus
+        autoComplete="off"
+      />
+      <p id="name-hint" className={styles.note}>
+        You can rename it any time.
+      </p>
       <ErrorLine error={state.error} />
       <button type="submit" className="btn btn-primary" disabled={pending}>
         {pending ? "Placing it…" : "Place it at the centre"}

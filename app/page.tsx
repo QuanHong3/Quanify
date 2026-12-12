@@ -5,10 +5,11 @@ import { DirectionForm } from "@/components/DirectionForm";
 import { ReflectionForm } from "@/components/ReflectionForm";
 import { CaptureForm } from "@/components/CaptureForm";
 import { NoteItem } from "@/components/NoteItem";
+import { PastDays, noteProps } from "@/components/PastDays";
+import Link from "next/link";
 import { getRepository } from "@/lib/data/space";
 import { addDays, todayKey } from "@/lib/domain/day";
-import { clockTime, themeColor, longDate, shortDate, weekday } from "@/lib/domain/format";
-import type { NoteWithContext } from "@/lib/domain/types";
+import { longDate, shortDate, weekday } from "@/lib/domain/format";
 import styles from "./today.module.css";
 
 export const dynamic = "force-dynamic";
@@ -19,15 +20,6 @@ function plural(n: number, one: string, many: string): string {
   return n === 1 ? one : many.replace("{n}", String(n));
 }
 const ARRIVING_MS = 8000;
-
-function noteProps(note: NoteWithContext) {
-  return {
-    note,
-    time: clockTime(note.createdAt),
-    hue: themeColor(note.theme.colorIndex),
-    annotationDates: Object.fromEntries(note.annotations.map((a) => [a.id, shortDate(a.day)])),
-  };
-}
 
 export default async function TodayPage() {
   const repo = (await getRepository());
@@ -115,52 +107,14 @@ export default async function TodayPage() {
               No sealed days yet. Tomorrow, today will be here, closed and readable, for you to look back on.
             </p>
           ) : (
-            <ol className={styles.days}>
-              {recentDays.map((d) => {
-                const notes = pastNotes.filter((n) => n.day === d.day);
-                return (
-                  <li key={d.day} className={styles.day}>
-                    <details open={d.day === recentDays[0].day}>
-                      <summary className={styles.daySummary}>
-                        <span className={styles.dayName}>{shortDate(d.day)}</span>
-                        <span className={styles.dayDirection}>
-                          {d.direction ? `“${d.direction}”` : "No direction written"}
-                        </span>
-                        <span className={styles.dayHues} aria-label={`${notes.length} notes`}>
-                          {notes.map((n) => (
-                            <svg key={n.id} aria-hidden="true" viewBox="0 0 10 10" width="8" height="8">
-                              <rect
-                                x="1.5"
-                                y="1.5"
-                                width="7"
-                                height="7"
-                                transform="rotate(45 5 5)"
-                                fill={themeColor(n.theme.colorIndex)}
-                              />
-                            </svg>
-                          ))}
-                        </span>
-                      </summary>
-                      {d.reflection && (
-                        <p className={styles.reflection}>
-                          <span className={styles.reflectionLabel}>That evening</span>
-                          {d.reflection}
-                        </p>
-                      )}
-                      {notes.length === 0 ? (
-                        <p className={styles.quiet}>No notes this day.</p>
-                      ) : (
-                        <ul className={styles.list}>
-                          {notes.map((n) => (
-                            <NoteItem key={n.id} {...noteProps(n)} />
-                          ))}
-                        </ul>
-                      )}
-                    </details>
-                  </li>
-                );
-              })}
-            </ol>
+            <>
+              <PastDays days={recentDays} notes={pastNotes} />
+              <p className={styles.more}>
+                <Link href="/days" className="btn btn-quiet">
+                  Every day so far
+                </Link>
+              </p>
+            </>
           )}
         </section>
       </main>

@@ -35,7 +35,8 @@ export async function createTheme(_prev: FormState, formData: FormData): Promise
     return fail("The theme couldn't be created. Try again.");
   }
   revalidatePath("/", "layout");
-  redirect(`/map/${themeId}`);
+  // Back to the map, so the new planet can be seen arriving in its orbit.
+  redirect(`/map?arrived=${themeId}`);
 }
 
 const folderSchema = z.object({ themeId: id, parentId: optionalId, name: name("folder", 80) });

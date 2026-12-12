@@ -15,13 +15,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const unclaimed = showcase !== null && !showcase.username;
   const name = await showcaseName();
   return (
-    <AuthShell>
+    <AuthShell title="Sign in">
       <SignInForm next={next ?? "/"} />
       <div className={styles.links}>
         <Link href="/signup">New here? Create your own space</Link>
         {name && (
-          <Link href="/map" className={`btn btn-quiet ${styles.showcase}`}>
-            See {name}&rsquo;s universe
+          <Link href="/map" className={styles.showcase}>
+            Look around {name}&rsquo;s map
           </Link>
         )}
         {unclaimed && <Link href="/claim">Had the old single password? Claim your space</Link>}
