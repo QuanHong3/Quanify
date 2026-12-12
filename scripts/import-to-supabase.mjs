@@ -150,6 +150,32 @@ const connections = (store.connections ?? []).map((c) => ({
 }));
 
 if (!dry) console.log("Copying your Quanify data to Supabase:");
+
+// Opening the online site before copying can create an empty "Quan" theme
+// (or another theme with a clashing name). Remove such empty duplicates.
+if (!dry) {
+  const { data: existing, error } = await db.from("themes").select("id, name, is_self");
+  if (error) fail(`Could not read themes: ${error.message}`);
+  const localIds = new Set(themes.map((t) => t.id));
+  const names = new Set(themes.map((t) => t.name.toLowerCase()));
+  for (const t of existing ?? []) {
+    if (localIds.has(t.id)) continue;
+    if (!t.is_self && !names.has(t.name.toLowerCase())) continue;
+    const counts = await Promise.all(
+      ["folders", "docs", "notes"].map((table) =>
+        db.from(table).select("id", { count: "exact", head: true }).eq("theme_id", t.id),
+      ),
+    );
+    if (counts.some((c) => (c.count ?? 0) > 0)) {
+      fail(`The online theme "${t.name}" already has things in it and clashes with yours. Nothing was copied.`);
+    }
+    await db.from("connections").delete().eq("a_kind", "theme").eq("a_id", t.id);
+    await db.from("connections").delete().eq("b_kind", "theme").eq("b_id", t.id);
+    const { error: delError } = await db.from("themes").delete().eq("id", t.id);
+    if (delError) fail(`Could not remove the empty online theme "${t.name}": ${delError.message}`);
+    console.log(`  removed empty online theme "${t.name}"`);
+  }
+}
 await put("themes", themes);
 await put("folders", folders);
 await put("docs", docs);
