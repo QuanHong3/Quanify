@@ -6,7 +6,7 @@ import { isOwner } from "@/lib/auth/owner";
 import { wordCount } from "@/lib/domain/words";
 import { safeDocHtml } from "@/lib/domain/sanitize";
 import { DocEditor } from "@/components/DocEditor";
-import { getRepository } from "@/lib/data";
+import { getRepository } from "@/lib/data/space";
 import { Connections } from "@/components/map/Connections";
 import { allPlaces, loadLibrary } from "@/lib/library/everything";
 import { MoveDocForm, type Choice } from "@/components/map/PlaceForms";
@@ -20,7 +20,7 @@ type Params = { params: Promise<{ docId: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { docId } = await params;
-  const doc = await getRepository().getDoc(docId);
+  const doc = await (await getRepository()).getDoc(docId);
   return { title: doc?.title ?? "File" };
 }
 
@@ -36,7 +36,7 @@ function veil(words: number): string {
 
 export default async function DocPage({ params }: Params) {
   const { docId } = await params;
-  const repo = getRepository();
+  const repo = (await getRepository());
   const owner = await isOwner();
   const doc = await repo.getDoc(docId);
   if (!doc) notFound();

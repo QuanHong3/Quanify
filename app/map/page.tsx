@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
+import { redirect } from "next/navigation";
 import { isOwner } from "@/lib/auth/owner";
+import { SELF_NAME } from "@/lib/domain/self";
 import { NewThemeForm } from "@/components/map/NewThemeForm";
 import { SolarMap, type MapPlanet } from "@/components/map/SolarMap";
-import { getRepository } from "@/lib/data";
+import { getRepository } from "@/lib/data/space";
 import { loadLibrary } from "@/lib/library/everything";
 import { locate } from "@/lib/library/tree";
 import { LinesToggle } from "@/components/map/LinesToggle";
@@ -36,9 +38,12 @@ function describe(c: {
 const NONE = { folders: 0, notes: 0, lessons: 0, captured: 0, words: 0 };
 
 export default async function MapPage() {
-  const repo = getRepository();
+  const repo = (await getRepository());
   const owner = await isOwner();
-  const self = await repo.selfTheme();
+  const found = await repo.findSelfTheme();
+  // A new account names its centre planet first.
+  if (owner && !found) redirect("/welcome");
+  const self = found ?? { id: "self", name: SELF_NAME, colorIndex: -1, description: null };
   const [all, counts] = await Promise.all([
     repo.listThemes(),
     repo.themeCounts(),
@@ -110,6 +115,7 @@ export default async function MapPage() {
               innerThemes={[...innerThemes]}
               self={{
                 id: self.id,
+                name: self.name,
                 description: describe(countOf.get(self.id) ?? NONE),
               }}
             />

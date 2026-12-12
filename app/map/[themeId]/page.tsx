@@ -12,7 +12,7 @@ import {
   NewDocForm,
   NewFolderForm,
 } from "@/components/map/LibraryForms";
-import { getRepository } from "@/lib/data";
+import { getRepository } from "@/lib/data/space";
 import { clockTime, shortDate, themeColor } from "@/lib/domain/format";
 import { dayKeyFor } from "@/lib/domain/day";
 import type { Folder, NodeRef } from "@/lib/domain/types";
@@ -33,7 +33,7 @@ type Params = {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { themeId } = await params;
-  const theme = await getRepository().getTheme(themeId);
+  const theme = await (await getRepository()).getTheme(themeId);
   return { title: theme?.name ?? "Theme" };
 }
 
@@ -51,7 +51,7 @@ function trail(folders: Folder[], id: string | null): Folder[] {
 export default async function ThemePage({ params, searchParams }: Params) {
   const { themeId } = await params;
   const { folder: folderParam } = await searchParams;
-  const repo = getRepository();
+  const repo = (await getRepository());
   const owner = await isOwner();
   const theme = await repo.getTheme(themeId);
   if (!theme) notFound();

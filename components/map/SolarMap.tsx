@@ -69,7 +69,7 @@ export function SolarMap({
   /** Visitors can look and open, but not move planets. */
   readOnly?: boolean;
   /** The self theme behind QUAN. */
-  self: { id: string; description: string };
+  self: { id: string; name: string; description: string };
 }) {
   const router = useRouter();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -384,7 +384,7 @@ export function SolarMap({
             className={`${styles.planet} ${styles.me}`}
             data-opening={opening === self.id || undefined}
             style={{ "--hue": "var(--quan)" } as React.CSSProperties}
-            aria-label={`Quan, you: ${self.description}`}
+            aria-label={`${self.name}, you: ${self.description}`}
             onClick={(e) => {
               e.preventDefault();
               open(self.id);
@@ -401,7 +401,7 @@ export function SolarMap({
                 <circle r={ME_R + 10} className={styles.halo} />
               </g>
               <text y={ME_R + 16 + 18 * k} textAnchor="middle" className={styles.meLabel}>
-                QUAN
+                {self.name.toUpperCase()}
               </text>
             </g>
           </a>

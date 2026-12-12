@@ -59,8 +59,10 @@ export interface Repository {
   getTheme(id: string): Promise<Theme | null>;
   /** Returns the existing theme when the name is already taken (case-insensitive). */
   createTheme(name: string): Promise<Theme>;
-  /** The self theme behind the centre planet, created on first use. */
-  selfTheme(): Promise<Theme>;
+  /** The self theme behind the centre planet, created on first use (with `name`, or the default). */
+  selfTheme(name?: string): Promise<Theme>;
+  /** The self theme, or null before the account has named its centre planet. */
+  findSelfTheme(): Promise<Theme | null>;
   /** Remember where the owner placed a theme's planet on the map. */
   setThemePosition(id: string, x: number, y: number): Promise<void>;
   /** Change a planet's pattern, and set (data URL) or clear (null) its picture. undefined leaves it. */
@@ -149,5 +151,45 @@ export class FolderNotEmptyError extends Error {
   constructor() {
     super("Only empty folders can be deleted.");
     this.name = "FolderNotEmptyError";
+  }
+}
+
+/** Someone who can sign in. Each account has its own space (themes, files, days...). */
+export interface Account {
+  id: string;
+  /** null only for the original space before its owner claimed it. */
+  username: string | null;
+  email: string | null;
+  /** The space visitors see when they aren't signed in. At most one. */
+  isShowcase: boolean;
+  createdAt: string;
+}
+
+export interface NewAccount {
+  username: string;
+  passwordHash: string;
+  email: string | null;
+}
+
+/** Accounts live outside any one space. */
+export interface AccountStore {
+  getAccount(id: string): Promise<Account | null>;
+  /** The account and its password hash, by username (case-insensitive). */
+  findByUsername(username: string): Promise<(Account & { passwordHash: string }) | null>;
+  /** Throws UsernameTakenError when the name is in use. */
+  createAccount(input: NewAccount): Promise<Account>;
+  /** The showcase account, if there is one. */
+  showcase(): Promise<Account | null>;
+  /**
+   * Give the unclaimed original space a username and password. Returns null when
+   * there is nothing to claim. Throws UsernameTakenError when the name is in use.
+   */
+  claimShowcase(input: NewAccount): Promise<Account | null>;
+}
+
+export class UsernameTakenError extends Error {
+  constructor() {
+    super("That username is taken.");
+    this.name = "UsernameTakenError";
   }
 }
