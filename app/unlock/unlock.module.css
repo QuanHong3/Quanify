@@ -13,11 +13,32 @@
   height: auto;
 }
 
-.title {
+.wordmark {
   margin: 0;
   font-size: var(--fs-small);
   letter-spacing: 0.4em;
   margin-right: -0.4em;
+  color: var(--ink-2);
+}
+
+/* Page names use the Title token: light and large, the clearest thing on the page. */
+.title {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(2rem, 1.6rem + 2vw, 3.2rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* When the page is a question, the question carries the weight. */
+.question {
+  margin: 0;
+  max-width: 18ch;
+  font-weight: 300;
+  font-size: clamp(1.75rem, 1.4rem + 1.8vw, 2.6rem);
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 .form {
@@ -64,7 +85,7 @@
   gap: var(--s-2);
   padding: var(--s-3);
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
+  border-radius: 2px;
   font-size: var(--fs-small);
   color: var(--ink-2);
 }
@@ -80,6 +101,7 @@
 
 .check {
   display: flex;
+  min-height: 44px;
   gap: var(--s-2);
   align-items: flex-start;
 }
@@ -106,5 +128,5 @@
 }
 
 .showcase {
-  min-width: min(320px, calc(100vw - 32px));
+  color: var(--ink-2);
 }

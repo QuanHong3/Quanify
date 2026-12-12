@@ -292,3 +292,55 @@
     font-size: calc(16px * var(--k, 1));
   }
 }
+
+/* A theme just created: it condenses out of a flash of its own light, then a ring settles around it. */
+.planet[data-arrived] .lift {
+  transform-origin: center;
+  animation: condense 1600ms var(--ease-out) 300ms both;
+}
+
+.planet[data-arrived] .shine {
+  animation: arrival-light 2600ms var(--ease-out) 300ms both;
+}
+
+.planet[data-arrived] .halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: arrival-ring 1800ms var(--ease-out) 900ms both;
+}
+
+@keyframes condense {
+  from {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+@keyframes arrival-light {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes arrival-ring {
+  from {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}

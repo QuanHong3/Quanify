@@ -37,7 +37,8 @@ function describe(c: {
 
 const NONE = { folders: 0, notes: 0, lessons: 0, captured: 0, words: 0 };
 
-export default async function MapPage() {
+export default async function MapPage({ searchParams }: { searchParams: Promise<{ arrived?: string }> }) {
+  const { arrived } = await searchParams;
   const repo = (await getRepository());
   const owner = await isOwner();
   const found = await repo.findSelfTheme();
@@ -113,6 +114,7 @@ export default async function MapPage() {
               planets={planets}
               links={links}
               innerThemes={[...innerThemes]}
+              arrivedId={owner ? arrived : undefined}
               self={{
                 id: self.id,
                 name: self.name,
@@ -120,9 +122,13 @@ export default async function MapPage() {
               }}
             />
             <p className={styles.hint}>
-              {owner
-                ? "Drag a planet to move it. Tap or click it to open."
-                : "Tap or click a planet to open it."}
+              {!owner
+                ? "Tap or click a planet to open it."
+                : arrived && themes.some((t) => t.id === arrived)
+                  ? `${themes.find((t) => t.id === arrived)!.name} is in orbit. Tap it to start writing there.`
+                  : themes.length === 0
+                    ? "Tap your centre to write about yourself."
+                    : "Drag a planet to move it. Tap or click it to open."}
             </p>
             {lib.connections.length > 0 && (
               <p className={styles.hint}>

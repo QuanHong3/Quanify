@@ -60,7 +60,10 @@ export function SolarMap({
   readOnly = false,
   links = [],
   innerThemes = [],
+  arrivedId,
 }: {
+  /** A theme just created: its planet is shown arriving in its orbit. */
+  arrivedId?: string;
   /** Themes with a connection between two of their own things (the self theme means QUAN). */
   innerThemes?: string[];
   planets: MapPlanet[];
@@ -414,6 +417,7 @@ export function SolarMap({
               data-readonly={readOnly || undefined}
               data-opening={opening === p.id || undefined}
               data-dragging={dragging === p.id || undefined}
+              data-arrived={arrivedId === p.id || undefined}
               style={{ "--hue": p.hue, "--i": i } as React.CSSProperties}
               aria-label={`${p.name}: ${p.blurb ? `${p.blurb} ` : ""}${p.description}.${readOnly ? "" : " Arrow keys move it."}`}
               onPointerDown={(e) => onPointerDown(e, p.id)}
