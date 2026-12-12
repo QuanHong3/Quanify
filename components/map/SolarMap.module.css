@@ -109,18 +109,6 @@
   fill: #e4ebeb;
 }
 
-.twinkle {
-  fill: #e4ebeb;
-  animation: twinkle 3.8s ease-in-out infinite alternate;
-  animation-delay: var(--d);
-}
-
-@keyframes twinkle {
-  to {
-    opacity: 0.1;
-  }
-}
-
 .chartLine {
   stroke: var(--line);
   stroke-width: 1;
@@ -230,7 +218,6 @@
 .shine {
   fill: var(--hue);
   opacity: 0;
-  filter: blur(18px);
   transition: opacity 320ms var(--ease-out);
 }
 

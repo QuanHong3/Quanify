@@ -39,12 +39,11 @@ function random(seed: number) {
 
 const STARS = (() => {
   const next = random(20261202);
-  return Array.from({ length: 170 }, (_, i) => ({
+  return Array.from({ length: 170 }, () => ({
     x: next(),
     y: next(),
     r: next() < 0.88 ? 0.5 + next() * 0.7 : 1.3 + next() * 0.7,
     o: 0.25 + next() * 0.6,
-    twinkle: i % 9 === 0,
   }));
 })();
 
@@ -254,26 +253,14 @@ export function SolarMap({
       >
         <PlanetDefs />
         <defs>
-          <filter id="nebula" x="0" y="0" width="100%" height="100%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.0022 0.0034"
-              numOctaves={5}
-              seed={11}
-              result="n"
-            />
-            <feColorMatrix
-              in="n"
-              type="matrix"
-              values="0 0 0 0 0.16  0 0 0 0 0.34  0 0 0 0 0.4  0 0 1.25 0 -0.5"
-            />
-          </filter>
-          <radialGradient id="edge-fade-g" cx="50%" cy="50%" r="50%">
-            <stop offset="0.55" stopColor="#fff" stopOpacity="1" />
+          {/* A soft round light, for the shine: cheaper on phones than a blur filter. */}
+          <radialGradient id="shine-g" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.45" stopColor="#fff" stopOpacity="0.55" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
           </radialGradient>
-          <mask id="edge-fade" maskUnits="userSpaceOnUse" x="0" y="0" width={STAGE.width} height={STAGE.height}>
-            <rect width={STAGE.width} height={STAGE.height} fill="url(#edge-fade-g)" />
+          <mask id="shine-fade" maskContentUnits="objectBoundingBox">
+            <rect width="1" height="1" fill="url(#shine-g)" />
           </mask>
           <radialGradient id="core-light" cx="50%" cy="50%" r="50%">
             <stop offset="0" stopColor="#4aa8d8" stopOpacity="0.2" />
@@ -283,12 +270,14 @@ export function SolarMap({
 
         <g className={styles.camera} style={camera}>
           {/* Deep background: nebula, stars, chart lines */}
-          <g className={styles.backdrop} aria-hidden="true" mask="url(#edge-fade)">
-            <rect
+          <g className={styles.backdrop} aria-hidden="true">
+            {/* Pre-rendered nebula (public/map-nebula.webp): a live noise filter this
+                size made the map lag on phones. */}
+            <image
+              href="/map-nebula.webp"
               width={STAGE.width}
               height={STAGE.height}
-              filter="url(#nebula)"
-              opacity="0.9"
+              preserveAspectRatio="none"
             />
             <ellipse
               cx={CENTER.x}
@@ -303,11 +292,10 @@ export function SolarMap({
                 cx={s.x * STAGE.width}
                 cy={s.y * STAGE.height}
                 r={s.r * Math.sqrt(k)}
-                className={s.twinkle ? styles.twinkle : styles.star}
+                className={styles.star}
                 style={
                   {
                     opacity: s.o,
-                    "--d": `${(i % 7) * 0.6}s`,
                   } as React.CSSProperties
                 }
               />
@@ -406,7 +394,7 @@ export function SolarMap({
           >
             <g transform={`translate(${CENTER.x} ${CENTER.y})`}>
               <g className={styles.lift}>
-                <circle r={ME_R * 1.7} className={styles.shine} />
+                <circle r={ME_R * 1.7} className={styles.shine} mask="url(#shine-fade)" />
                 <g className={styles.body}>
                   <MePlanet r={ME_R} />
                 </g>
@@ -440,7 +428,7 @@ export function SolarMap({
               {p.blurb && <title>{`${p.name}: ${p.blurb}`}</title>}
               <g transform={`translate(${p.x} ${p.y})`}>
                 <g className={styles.lift}>
-                  <circle r={p.r * 1.9} className={styles.shine} />
+                  <circle r={p.r * 1.9} className={styles.shine} mask="url(#shine-fade)" />
                   <circle r={p.r + 10} className={styles.hit} />
                   <g className={styles.body}>
                     <Planet id={p.id} r={p.r} hue={p.hue} haze={false} surface={p.surface} image={p.image} />
