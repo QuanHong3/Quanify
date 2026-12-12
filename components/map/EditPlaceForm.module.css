@@ -1,0 +1,22 @@
+.form {
+  display: grid;
+  gap: var(--s-4);
+  padding-top: var(--s-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.label {
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}

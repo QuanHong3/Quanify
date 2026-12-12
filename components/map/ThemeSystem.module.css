@@ -1,0 +1,185 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 760px;
+  max-height: 80vh;
+  margin-inline: auto;
+}
+
+.grid {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.spoke {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.folderBody {
+  fill: var(--void-raised);
+  stroke-width: 1.5;
+}
+
+.folderRing {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.lesson {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.label {
+  fill: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  transition: fill 160ms var(--ease-out);
+}
+
+@media (max-width: 600px) {
+  .label {
+    font-size: 21px;
+    letter-spacing: 0.1em;
+  }
+}
+
+.node {
+  cursor: pointer;
+  outline: none;
+  transform-box: view-box;
+  animation: unfold 760ms var(--ease-out) both;
+  animation-delay: calc(260ms + var(--i) * 45ms);
+}
+
+.node:hover .label,
+.node:focus-visible .label {
+  fill: var(--ink);
+}
+
+.node:focus-visible .hit {
+  stroke: var(--star);
+  stroke-width: 1;
+}
+
+@keyframes unfold {
+  from {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* The opened planet settles in from the zoom on the map. */
+.arrive {
+  animation: arrive 900ms var(--ease-out) both;
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(2.4);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Rings draw themselves around the planet as it opens. */
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 900ms var(--ease-out) 150ms forwards;
+}
+
+.drawLate {
+  animation-delay: 300ms;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* A connection the owner drew: curved and warm, so it reads apart from the spokes */
+.link {
+  fill: none;
+  stroke: var(--star);
+  stroke-width: 1.6;
+  stroke-opacity: 0.75;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+/* A child folder that holds a connection between two things inside it */
+.innerRing {
+  fill: none;
+  stroke: var(--star);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+
+/* A marker for the far end of a connection that leaves this view */
+.portal {
+  cursor: pointer;
+}
+
+.portalRing {
+  fill: var(--void);
+  stroke: var(--star);
+  stroke-width: 1.4;
+}
+
+.portalDot {
+  fill: var(--star);
+}
+
+.portalLabel {
+  fill: var(--star);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  transition: fill 160ms var(--ease-out);
+}
+
+.portal:hover .portalLabel,
+.portal:focus-visible .portalLabel {
+  fill: var(--star-hover);
+  text-decoration: underline;
+}
+
+.portal:hover .portalRing {
+  stroke-width: 2.2;
+}
+
+@media (max-width: 600px) {
+  .portalLabel {
+    font-size: 19px;
+  }
+}

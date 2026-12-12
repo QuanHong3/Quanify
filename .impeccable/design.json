@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T04:51:27.562170Z",
+  "title": "Design System: Quanify",
+  "extensions": {
+    "colorMeta": {
+      "starlight": {
+        "role": "primary",
+        "displayName": "Starlight",
+        "tonalRamp": [
+          "#3a2a10",
+          "#5c431c",
+          "#806029",
+          "#a67f3a",
+          "#c99e55",
+          "#f1c47e",
+          "#f6d8a6",
+          "#fbecd2"
+        ]
+      },
+      "void": {
+        "role": "neutral",
+        "displayName": "Void",
+        "tonalRamp": [
+          "#04070a",
+          "#060a0c",
+          "#0b1215",
+          "#141e22",
+          "#22313a",
+          "#3b5a60",
+          "#7a8d90",
+          "#e4ebeb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The day heading only."
+      },
+      "question": {
+        "displayName": "Question",
+        "purpose": "The open questions the site asks."
+      },
+      "chart-caps": {
+        "displayName": "Chart caps",
+        "purpose": "Section headings, field names, buttons, wordmark."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "State transitions (160ms) and the moon arriving into orbit (900ms)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one starlight action per screen.",
+      "html": "<button class=\"ds-btn-primary\">CAPTURE</button>",
+      "css": ".ds-btn-primary{min-height:44px;padding:0 24px;background:#f1c47e;color:#1a1206;border:1px solid #f1c47e;border-radius:2px;text-transform:uppercase;letter-spacing:.22em;font:500 .76rem Jost,system-ui,sans-serif;cursor:pointer;transition:background-color 160ms cubic-bezier(.16,1,.3,1)}.ds-btn-primary:hover{background:#f6d39b}.ds-btn-primary:focus-visible{outline:1px solid #f1c47e;outline-offset:3px}"
+    },
+    {
+      "name": "Line Button",
+      "kind": "button",
+      "refersTo": "button-line",
+      "description": "Secondary actions.",
+      "html": "<button class=\"ds-btn-line\">KEEP DIRECTION</button>",
+      "css": ".ds-btn-line{min-height:44px;padding:0 24px;background:transparent;color:#e4ebeb;border:1px solid rgba(160,196,202,.34);border-radius:2px;text-transform:uppercase;letter-spacing:.22em;font:500 .76rem Jost,system-ui,sans-serif;cursor:pointer}.ds-btn-line:hover{border-color:#a3b4b6}.ds-btn-line:focus-visible{outline:1px solid #f1c47e;outline-offset:3px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Lock, Gallery, Cancel, Add a later thought.",
+      "html": "<button class=\"ds-btn-quiet\">LOCK</button>",
+      "css": ".ds-btn-quiet{min-height:44px;padding:0 12px;background:transparent;color:#a3b4b6;border:1px solid transparent;border-radius:2px;text-transform:uppercase;letter-spacing:.22em;font:500 .76rem Jost,system-ui,sans-serif;cursor:pointer}.ds-btn-quiet:hover{color:#e4ebeb;border-color:rgba(160,196,202,.16)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Notes, directions, later thoughts.",
+      "html": "<textarea class=\"ds-input\" placeholder=\"Write it down.\"></textarea>",
+      "css": ".ds-input{width:280px;min-height:96px;background:#04070a;color:#e4ebeb;border:1px solid rgba(160,196,202,.34);border-radius:2px;padding:12px 16px;font:400 17px/1.5 Jost,system-ui,sans-serif;caret-color:#f1c47e}.ds-input::placeholder{color:#7a8d90}.ds-input:focus-visible{outline:none;border-color:#f1c47e}"
+    },
+    {
+      "name": "Field Chip",
+      "kind": "chip",
+      "refersTo": "chip-field",
+      "description": "Pick the field a note belongs to.",
+      "html": "<label class=\"ds-chip\"><span class=\"ds-chip-mark\"></span>Philosophy</label>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid #6cc3b0;border-radius:999px;color:#e4ebeb;background:rgba(108,195,176,.14);font:400 .92rem Jost,system-ui,sans-serif}.ds-chip-mark{width:8px;height:8px;transform:rotate(45deg);background:#6cc3b0}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "description": "Wordmark and quiet actions.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-mark\">QUANIFY</span><span class=\"ds-nav-links\"><a>GALLERY</a><a>LOCK</a></span></nav>",
+      "css": ".ds-nav{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(160,196,202,.16);background:#060a0c;color:#e4ebeb;font:500 .76rem Jost,system-ui,sans-serif;letter-spacing:.22em}.ds-nav-mark{letter-spacing:.32em}.ds-nav-links{display:flex;gap:20px;color:#a3b4b6}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A chart of your own sky",
+    "overview": "Quanify lives in deep black space, the owner's own choice, drawn from the star-chart navigation of space games they love: big bodies first, a closer view inside each. Every screen is a chart. Warmth comes from one light only, starlight amber, kept for the primary action, focus and selection.",
+    "keyCharacteristics": [
+      "Near-black ground with a cold blue-green cast and a faint fixed star field.",
+      "Chart language: hairline borders, dotted rings, diamond markers, tracked capitals.",
+      "Fields are coloured bodies; colour always means \"which field\", never decoration.",
+      "One warm light (starlight) for the single primary action on a screen."
+    ],
+    "rules": [
+      {
+        "name": "The One Light Rule",
+        "body": "Starlight appears once per screen as the primary action, plus focus and selection.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour Means Field Rule",
+        "body": "A hue on a marker, label or chip always identifies a field.",
+        "section": "colors"
+      },
+      {
+        "name": "The Questions Are Big Rule",
+        "body": "The site's questions are set larger than anything except the date.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep every screen in black space with chart lines and diamond markers.",
+      "Do give each field its hue and keep it.",
+      "Do phrase the site's own copy as open questions."
+    ],
+    "donts": [
+      "Don't add glow, neon edges or glass; the space is quiet.",
+      "Don't put a small label above a heading (no eyebrows or kickers).",
+      "Don't use streaks, scores, counts-as-reward or progress rings.",
+      "Don't copy art, planets or lettering from the games or films that inspired the world."
+    ]
+  }
+}

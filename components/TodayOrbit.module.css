@@ -1,0 +1,81 @@
+.figure {
+  margin: 0;
+  position: relative;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.grid {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.body {
+  stroke: rgba(160, 196, 202, 0.4);
+  stroke-width: 1;
+}
+
+.bodyKicker {
+  fill: var(--ink-2);
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  font-weight: 500;
+}
+
+.bodyNumber {
+  fill: var(--ink);
+  font-size: 40px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+
+.spoke {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.label {
+  fill: var(--ink-2);
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  font-weight: 500;
+}
+
+.empty {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 6%;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+}
+
+.arriving {
+  transform-box: view-box;
+  animation: arrive 900ms var(--ease-out) both;
+}
+
+@keyframes arrive {
+  from {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
