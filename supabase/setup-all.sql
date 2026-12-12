@@ -137,3 +137,9 @@ alter table doc_images enable row level security;
 alter table docs drop constraint if exists docs_body_check;
 alter table docs add constraint docs_body_check check (char_length(body) <= 400000);
 
+-- ===== access for the server =====
+-- The site's server uses the service-role key. Give only that role access, so
+-- this works even when "Grant API access to new tables automatically" is off.
+-- The public (anon) key gets nothing.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
