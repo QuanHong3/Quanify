@@ -124,3 +124,23 @@ export interface ThemeCounts {
   /** Words written in this theme's files, lessons and captured notes: how much has been invested in it. */
   words: number;
 }
+
+/** A goal the owner wants to arrive at. Drawn as the brightest star of its constellation. */
+export interface Journey {
+  id: string;
+  title: string;
+  createdAt: string;
+}
+
+/**
+ * One step toward a goal, drawn backwards from it: it leads to a later step,
+ * or straight to the goal when leadsTo is null.
+ */
+export interface JourneyStep {
+  id: string;
+  journeyId: string;
+  leadsTo: string | null;
+  title: string;
+  doneAt: string | null;
+  createdAt: string;
+}

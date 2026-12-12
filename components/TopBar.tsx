@@ -2,7 +2,7 @@ import Link from "next/link";
 import { lock } from "@/lib/auth/actions";
 import styles from "./TopBar.module.css";
 
-type Section = "today" | "days" | "map";
+type Section = "today" | "days" | "journeys" | "map";
 
 /** The top bar. Visitors (no owner password) see only what is public: the Map and the Gallery. */
 export function TopBar({ current, visitor = false }: { current?: Section; visitor?: boolean }) {
@@ -27,6 +27,7 @@ export function TopBar({ current, visitor = false }: { current?: Section; visito
       <nav className={styles.nav} aria-label="Main">
         {!visitor && link("/", "Today", "today")}
         {!visitor && link("/days", "Days", "days")}
+        {!visitor && link("/journeys", "Journeys", "journeys")}
         {link("/map", "Map", "map")}
       </nav>
       <div className={styles.side}>

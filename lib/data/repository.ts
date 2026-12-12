@@ -1,6 +1,8 @@
 import type {
   Annotation,
   Connection,
+  Journey,
+  JourneyStep,
   Day,
   DayKey,
   Doc,
@@ -111,6 +113,21 @@ export interface Repository {
   /** Returns the existing connection when the two are already connected (either way round). */
   createConnection(a: NodeRef, b: NodeRef): Promise<Connection>;
   deleteConnection(id: string): Promise<void>;
+
+  // Journeys
+  listJourneys(): Promise<Journey[]>;
+  getJourney(id: string): Promise<Journey | null>;
+  createJourney(title: string): Promise<Journey>;
+  renameJourney(id: string, title: string): Promise<void>;
+  /** Deletes the journey and every step in it. */
+  deleteJourney(id: string): Promise<void>;
+  /** Steps of one journey, or of all journeys when no id is given. */
+  listSteps(journeyId?: string): Promise<JourneyStep[]>;
+  /** A new step just before `leadsTo` (a step id, or null for the goal itself). */
+  addStep(journeyId: string, leadsTo: string | null, title: string): Promise<JourneyStep>;
+  updateStep(id: string, patch: { title?: string; done?: boolean }): Promise<void>;
+  /** Removes one step; the steps that led to it now lead where it led. */
+  deleteStep(id: string): Promise<void>;
 
   // Today
   getDay(day: DayKey): Promise<Day>;

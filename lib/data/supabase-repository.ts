@@ -6,6 +6,8 @@ import { SELF_NAME } from "@/lib/domain/self";
 import type {
   Annotation,
   Connection,
+  Journey,
+  JourneyStep,
   Day,
   DayKey,
   Doc,
@@ -137,6 +139,25 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
   if (result.error) throw new Error(result.error.message);
   return result.data as T;
 }
+
+type JourneyRow = { id: string; title: string; created_at: string };
+type StepRow = {
+  id: string;
+  journey_id: string;
+  leads_to: string | null;
+  title: string;
+  done_at: string | null;
+  created_at: string;
+};
+const toJourney = (r: JourneyRow): Journey => ({ id: r.id, title: r.title, createdAt: r.created_at });
+const toStep = (r: StepRow): JourneyStep => ({
+  id: r.id,
+  journeyId: r.journey_id,
+  leadsTo: r.leads_to,
+  title: r.title,
+  doneAt: r.done_at,
+  createdAt: r.created_at,
+});
 
 const NOTE_SELECT = `*, themes(${THEME_COLS}), annotations(*)`;
 type NoteJoin = NoteRow & { themes: ThemeRow; annotations: AnnotationRow[] };
@@ -500,6 +521,67 @@ export class SupabaseRepository implements Repository {
 
   async deleteConnection(id: string): Promise<void> {
     must(await this.db.from("connections").delete().eq("id", id));
+  }
+
+  // Journeys
+
+  async listJourneys(): Promise<Journey[]> {
+    return must<JourneyRow[]>(await this.db.from("journeys").select("*").order("created_at")).map(toJourney);
+  }
+
+  async getJourney(id: string): Promise<Journey | null> {
+    const row = must<JourneyRow | null>(await this.db.from("journeys").select("*").eq("id", id).maybeSingle());
+    return row ? toJourney(row) : null;
+  }
+
+  async createJourney(title: string): Promise<Journey> {
+    return toJourney(must<JourneyRow>(await this.db.from("journeys").insert({ title }).select().single()));
+  }
+
+  async renameJourney(id: string, title: string): Promise<void> {
+    const rows = must<JourneyRow[]>(await this.db.from("journeys").update({ title }).eq("id", id).select());
+    if (rows.length === 0) throw new NotFoundError("Journey");
+  }
+
+  async deleteJourney(id: string): Promise<void> {
+    must(await this.db.from("journeys").delete().eq("id", id));
+  }
+
+  async listSteps(journeyId?: string): Promise<JourneyStep[]> {
+    let q = this.db.from("journey_steps").select("*");
+    if (journeyId) q = q.eq("journey_id", journeyId);
+    return must<StepRow[]>(await q.order("created_at")).map(toStep);
+  }
+
+  async addStep(journeyId: string, leadsTo: string | null, title: string): Promise<JourneyStep> {
+    if (!(await this.getJourney(journeyId))) throw new NotFoundError("Journey");
+    if (leadsTo) {
+      const next = must<StepRow | null>(
+        await this.db.from("journey_steps").select("*").eq("id", leadsTo).eq("journey_id", journeyId).maybeSingle(),
+      );
+      if (!next) throw new NotFoundError("Step");
+    }
+    return toStep(
+      must<StepRow>(
+        await this.db.from("journey_steps").insert({ journey_id: journeyId, leads_to: leadsTo, title }).select().single(),
+      ),
+    );
+  }
+
+  async updateStep(id: string, patch: { title?: string; done?: boolean }): Promise<void> {
+    const row = must<StepRow | null>(await this.db.from("journey_steps").select("*").eq("id", id).maybeSingle());
+    if (!row) throw new NotFoundError("Step");
+    const change: Partial<StepRow> = {};
+    if (patch.title !== undefined) change.title = patch.title;
+    if (patch.done !== undefined) change.done_at = patch.done ? (row.done_at ?? new Date().toISOString()) : null;
+    must(await this.db.from("journey_steps").update(change).eq("id", id));
+  }
+
+  async deleteStep(id: string): Promise<void> {
+    const row = must<StepRow | null>(await this.db.from("journey_steps").select("*").eq("id", id).maybeSingle());
+    if (!row) return;
+    must(await this.db.from("journey_steps").update({ leads_to: row.leads_to }).eq("leads_to", id));
+    must(await this.db.from("journey_steps").delete().eq("id", id));
   }
 
   // Today
