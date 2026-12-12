@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth/session";
-import { getRepository } from "@/lib/data";
+import { getRepository } from "@/lib/data/space";
 import { themeColor } from "@/lib/domain/format";
 import { safeDocHtml } from "@/lib/domain/sanitize";
 import styles from "./gallery.module.css";
@@ -20,7 +20,7 @@ export default async function GalleryPage() {
   const secret = process.env.SESSION_SECRET;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const isOwner = Boolean(secret && (await verifySession(token, secret)));
-  const docs = await getRepository().listSharedDocs();
+  const docs = await (await getRepository()).listSharedDocs();
 
   return (
     <main className={styles.main}>

@@ -1,4 +1,4 @@
-import { getRepository } from "@/lib/data";
+import { getRepository } from "@/lib/data/space";
 
 /**
  * A theme's own planet picture. Behind the owner lock like the rest of the
@@ -7,7 +7,7 @@ import { getRepository } from "@/lib/data";
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ themeId: string }> }) {
   const { themeId } = await params;
-  const dataUrl = await getRepository().getThemeImage(themeId);
+  const dataUrl = await (await getRepository()).getThemeImage(themeId);
   const match = dataUrl?.match(/^data:(image\/(?:webp|jpeg|png));base64,(.+)$/);
   if (!match) return new Response("Not found", { status: 404 });
   return new Response(Buffer.from(match[2], "base64"), {

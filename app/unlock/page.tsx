@@ -1,29 +1,31 @@
 import type { Metadata } from "next";
-import { UnlockForm } from "./UnlockForm";
+import Link from "next/link";
+import { getAccounts } from "@/lib/data";
+import { showcaseName } from "@/lib/auth/showcase";
+import { AuthShell } from "./AuthShell";
+import { SignInForm } from "./AuthForms";
 import styles from "./unlock.module.css";
 
-export const metadata: Metadata = { title: "Unlock", robots: { index: false } };
+export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
+export const dynamic = "force-dynamic";
 
-export default async function UnlockPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
+  const showcase = await getAccounts().showcase();
+  const unclaimed = showcase !== null && !showcase.username;
+  const name = await showcaseName();
   return (
-    <main className={styles.main}>
-      <svg className={styles.planet} viewBox="0 0 200 200" aria-hidden="true">
-        <defs>
-          <radialGradient id="unlock-body" cx="36%" cy="32%" r="72%">
-            <stop offset="0" stopColor="#3b5a60" />
-            <stop offset="0.6" stopColor="#15252a" />
-            <stop offset="1" stopColor="#070d10" />
-          </radialGradient>
-        </defs>
-        <ellipse cx="100" cy="100" rx="92" ry="30" transform="rotate(-16 100 100)" fill="none" stroke="var(--line-strong)" />
-        <circle cx="100" cy="100" r="44" fill="url(#unlock-body)" stroke="rgba(160,196,202,0.4)" />
-      </svg>
-      <h1 className={`${styles.title} caps`}>Quanify</h1>
-      <UnlockForm next={next ?? "/"} />
-      <a className={styles.gallery} href="/gallery">
-        Visiting? Open the Gallery
-      </a>
-    </main>
+    <AuthShell>
+      <SignInForm next={next ?? "/"} />
+      <div className={styles.links}>
+        <Link href="/signup">New here? Create your own space</Link>
+        {name && (
+          <Link href="/map" className={`btn btn-quiet ${styles.showcase}`}>
+            See {name}&rsquo;s universe
+          </Link>
+        )}
+        {unclaimed && <Link href="/claim">Had the old single password? Claim your space</Link>}
+      </div>
+    </AuthShell>
   );
 }

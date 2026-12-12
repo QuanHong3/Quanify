@@ -1,10 +1,11 @@
+import { redirect } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { TodayOrbit } from "@/components/TodayOrbit";
 import { DirectionForm } from "@/components/DirectionForm";
 import { ReflectionForm } from "@/components/ReflectionForm";
 import { CaptureForm } from "@/components/CaptureForm";
 import { NoteItem } from "@/components/NoteItem";
-import { getRepository } from "@/lib/data";
+import { getRepository } from "@/lib/data/space";
 import { addDays, todayKey } from "@/lib/domain/day";
 import { clockTime, themeColor, longDate, shortDate, weekday } from "@/lib/domain/format";
 import type { NoteWithContext } from "@/lib/domain/types";
@@ -29,9 +30,12 @@ function noteProps(note: NoteWithContext) {
 }
 
 export default async function TodayPage() {
-  const repo = getRepository();
+  const repo = (await getRepository());
   const today = todayKey();
-  const self = await repo.selfTheme();
+  const found = await repo.findSelfTheme();
+  // A new account names its centre planet first.
+  if (!found) redirect("/welcome");
+  const self = found;
   const [day, all, todayNotes, recentDays] = await Promise.all([
     repo.getDay(today),
     repo.listThemes(),

@@ -1,10 +1,7 @@
 /**
- * Owner session: one password, no accounts. The cookie holds an expiry and an
- * HMAC signature over it, so the server can verify it without storage.
+ * Sign-in session. The cookie holds the account id, an expiry and an HMAC
+ * signature over both, so the server can verify it without storage.
  * Uses Web Crypto so it runs in both middleware (edge) and Node.
- *
- * Later, real login replaces `verifySession` with the auth provider's check;
- * nothing else in the app needs to know how the owner was recognised.
  */
 
 export const SESSION_COOKIE = "quanify_owner";
@@ -37,24 +34,25 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export async function createSession(secret: string, now: number = Date.now()): Promise<string> {
+export async function createSession(secret: string, accountId: string, now: number = Date.now()): Promise<string> {
   const expires = Math.floor(now / 1000) + SESSION_TTL_SECONDS;
-  const payload = `owner.${expires}`;
+  const payload = `a.${accountId}.${expires}`;
   return `${payload}.${await hmac(secret, payload)}`;
 }
 
+/** The signed-in account's id, or null when the token is missing, tampered with or expired. */
 export async function verifySession(
   token: string | undefined,
   secret: string,
   now: number = Date.now(),
-): Promise<boolean> {
-  if (!token) return false;
+): Promise<string | null> {
+  if (!token) return null;
   const parts = token.split(".");
-  if (parts.length !== 3 || parts[0] !== "owner") return false;
-  const expires = Number(parts[1]);
-  if (!Number.isFinite(expires) || expires * 1000 < now) return false;
-  const expected = await hmac(secret, `${parts[0]}.${parts[1]}`);
-  return safeEqual(parts[2], expected);
+  if (parts.length !== 4 || parts[0] !== "a" || !parts[1]) return null;
+  const expires = Number(parts[2]);
+  if (!Number.isFinite(expires) || expires * 1000 < now) return null;
+  const expected = await hmac(secret, `${parts[0]}.${parts[1]}.${parts[2]}`);
+  return safeEqual(parts[3], expected) ? parts[1] : null;
 }
 
 export function sessionSecret(): string | null {

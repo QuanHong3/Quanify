@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isOwner } from "@/lib/auth/owner";
-import { getRepository } from "@/lib/data";
+import { getRepository } from "@/lib/data/space";
 import { todayKey } from "@/lib/domain/day";
 
 export interface FormState {
@@ -28,7 +28,7 @@ export async function saveReflection(_prev: FormState, formData: FormData): Prom
   const parsed = reflectionSchema.safeParse(formData.get("reflection") ?? "");
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   try {
-    await getRepository().setReflection(todayKey(), parsed.data || null);
+    await (await getRepository()).setReflection(todayKey(), parsed.data || null);
   } catch {
     return fail("The reflection couldn't be saved. Try again.");
   }
@@ -60,7 +60,7 @@ export async function captureNote(_prev: FormState, formData: FormData): Promise
   if (!theme) return fail("Pick a theme, or name a new one.");
 
   try {
-    await getRepository().createNote({ day: todayKey(), body, theme });
+    await (await getRepository()).createNote({ day: todayKey(), body, theme });
   } catch {
     return fail("The note couldn't be saved. Try again.");
   }
@@ -73,7 +73,7 @@ export async function saveDirection(_prev: FormState, formData: FormData): Promi
   const parsed = directionSchema.safeParse(formData.get("direction") ?? "");
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   try {
-    await getRepository().setDirection(todayKey(), parsed.data || null);
+    await (await getRepository()).setDirection(todayKey(), parsed.data || null);
   } catch {
     return fail("Today's direction couldn't be saved. Try again.");
   }
@@ -90,7 +90,7 @@ export async function annotateNote(_prev: FormState, formData: FormData): Promis
   });
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   try {
-    await getRepository().addAnnotation(parsed.data.noteId, todayKey(), parsed.data.body);
+    await (await getRepository()).addAnnotation(parsed.data.noteId, todayKey(), parsed.data.body);
   } catch {
     return fail("The thought couldn't be added. Try again.");
   }

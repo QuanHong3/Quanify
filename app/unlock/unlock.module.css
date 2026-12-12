@@ -42,3 +42,69 @@
   font-size: var(--fs-small);
   color: var(--ink-3);
 }
+
+.lead {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--ink-2);
+}
+
+.hint {
+  color: var(--ink-3);
+}
+
+.note {
+  margin: var(--s-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+.warning {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+
+.warning p {
+  margin: 0;
+}
+
+.warning strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.check {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-start;
+}
+
+.check input {
+  margin-top: 0.2em;
+}
+
+/* Off-screen, for the bot trap. */
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.links {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: center;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.showcase {
+  min-width: min(320px, calc(100vw - 32px));
+}

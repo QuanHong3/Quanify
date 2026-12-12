@@ -7,7 +7,7 @@ import { SESSION_COOKIE, verifySession } from "@/lib/auth/session";
  * decide what a visitor may see, and every server action checks for the owner
  * itself (lib/auth/owner.ts).
  */
-const PUBLIC_PREFIXES = ["/unlock", "/gallery", "/map", "/doc", "/planet"];
+const PUBLIC_PREFIXES = ["/unlock", "/signup", "/claim", "/gallery", "/map", "/doc", "/planet"];
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

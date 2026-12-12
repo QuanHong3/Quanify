@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { scopedClient, type Db } from "./scoped-client";
 import { byTime } from "@/lib/domain/day";
 import { wordCount } from "@/lib/domain/words";
 import { SELF_NAME } from "@/lib/domain/self";
@@ -145,12 +146,15 @@ const toNoteWithContext = (r: NoteJoin): NoteWithContext => ({
   annotations: r.annotations.map(toAnnotation).sort((a, b) => byTime(a.createdAt, b.createdAt)),
 });
 
-/** Production store. Server-only: uses the service-role key. */
+/**
+ * Production store for one account's space. Server-only: the client uses the
+ * service-role key, and scopedClient limits every query to this owner's rows.
+ */
 export class SupabaseRepository implements Repository {
-  private readonly db: SupabaseClient;
+  private readonly db: Db;
 
-  constructor(url: string, serviceRoleKey: string) {
-    this.db = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
+  constructor(client: SupabaseClient, owner: string) {
+    this.db = scopedClient(client, owner);
   }
 
   // Themes
@@ -179,14 +183,19 @@ export class SupabaseRepository implements Repository {
     return toTheme(row);
   }
 
-  async selfTheme(): Promise<Theme> {
+  async findSelfTheme(): Promise<Theme | null> {
     const found = must<ThemeRow | null>(
       await this.db.from("themes").select(THEME_COLS).eq("is_self", true).maybeSingle(),
     );
-    if (found) return toTheme(found);
+    return found ? toTheme(found) : null;
+  }
+
+  async selfTheme(name: string = SELF_NAME): Promise<Theme> {
+    const found = await this.findSelfTheme();
+    if (found) return found;
     const { data, error } = await this.db
       .from("themes")
-      .insert({ name: SELF_NAME, color_index: -1, is_self: true })
+      .insert({ name, color_index: -1, is_self: true })
       .select(THEME_COLS)
       .single();
     if (data) return toTheme(data as ThemeRow);
@@ -504,7 +513,7 @@ export class SupabaseRepository implements Repository {
     const row = must<DayRow>(
       await this.db
         .from("days")
-        .upsert({ day, ...patch, updated_at: new Date().toISOString() })
+        .upsert({ day, ...patch, updated_at: new Date().toISOString() }, { onConflict: "owner_id,day" })
         .select()
         .single(),
     );

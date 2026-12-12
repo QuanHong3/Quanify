@@ -1,4 +1,5 @@
-// Copies everything from the local file store (.data) into the Supabase database.
+// Copies everything from the local file store (.data) into the Supabase database,
+// into the showcase account's space (the original owner's).
 // Run once after setting up Supabase:  npm run import:supabase
 // Safe to run again: rows are matched by id and updated, never duplicated.
 // Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local.
@@ -44,7 +45,9 @@ try {
 const db = dry ? null : createClient(url, key, { auth: { persistSession: false } });
 const dump = {};
 
+let owner = null;
 async function put(table, rows, onConflict = "id") {
+  if (!dry) rows = rows.map((r) => ({ ...r, owner_id: owner }));
   if (dry) {
     dump[table] = rows;
     return;
@@ -151,10 +154,16 @@ const connections = (store.connections ?? []).map((c) => ({
 
 if (!dry) console.log("Copying your Quanify data to Supabase:");
 
+if (!dry) {
+  const { data, error } = await db.from("accounts").select("id").eq("is_showcase", true).maybeSingle();
+  if (error || !data) fail("No showcase account found. Run the database setup (0006_accounts.sql) first.");
+  owner = data.id;
+}
+
 // Opening the online site before copying can create an empty "Quan" theme
 // (or another theme with a clashing name). Remove such empty duplicates.
 if (!dry) {
-  const { data: existing, error } = await db.from("themes").select("id, name, is_self");
+  const { data: existing, error } = await db.from("themes").select("id, name, is_self").eq("owner_id", owner);
   if (error) fail(`Could not read themes: ${error.message}`);
   const localIds = new Set(themes.map((t) => t.id));
   const names = new Set(themes.map((t) => t.name.toLowerCase()));
@@ -182,7 +191,7 @@ await put("docs", docs);
 await put("doc_images", images);
 await put("notes", notes);
 await put("annotations", annotations);
-await put("days", days, "day");
+await put("days", days, "owner_id,day");
 await put("connections", connections);
 if (dry) process.stdout.write(JSON.stringify(dump));
 else console.log("\nDone. Your local data is unchanged.");

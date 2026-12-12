@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isOwner, requireOwner } from "@/lib/auth/owner";
-import { getRepository } from "@/lib/data";
+import { getRepository } from "@/lib/data/space";
 import { FolderNotEmptyError, InvalidMoveError, ThemeNameTakenError } from "@/lib/data/repository";
 import { loadLibrary, parseRef } from "@/lib/library/everything";
 import type { FormState } from "@/lib/today/actions";
@@ -30,7 +30,7 @@ export async function createTheme(_prev: FormState, formData: FormData): Promise
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   let themeId: string;
   try {
-    themeId = (await getRepository().createTheme(parsed.data)).id;
+    themeId = (await (await getRepository()).createTheme(parsed.data)).id;
   } catch {
     return fail("The theme couldn't be created. Try again.");
   }
@@ -51,7 +51,7 @@ export async function createFolder(_prev: FormState, formData: FormData): Promis
   const { themeId, parentId } = parsed.data;
   let folderId: string;
   try {
-    folderId = (await getRepository().createFolder(themeId, parentId, parsed.data.name)).id;
+    folderId = (await (await getRepository()).createFolder(themeId, parentId, parsed.data.name)).id;
   } catch {
     return fail("The folder couldn't be created. Try again.");
   }
@@ -75,7 +75,7 @@ export async function editTheme(_prev: FormState, formData: FormData): Promise<F
     .object({ id, description })
     .safeParse({ id: formData.get("id"), description: formData.get("description") ?? "" });
   if (!parsed.success) return fail(parsed.error.issues[0].message);
-  const repo = getRepository();
+  const repo = (await getRepository());
   const theme = await repo.getTheme(parsed.data.id);
   if (!theme) return fail("That theme couldn't be found.");
   let newName: string | undefined;
@@ -104,7 +104,7 @@ export async function editFolder(_prev: FormState, formData: FormData): Promise<
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const { id: folderId, ...patch } = parsed.data;
   try {
-    await getRepository().updateFolder(folderId, patch);
+    await (await getRepository()).updateFolder(folderId, patch);
   } catch {
     return fail("Your changes couldn't be saved. Try again.");
   }
@@ -121,7 +121,7 @@ export async function moveFolder(_prev: FormState, formData: FormData): Promise<
   const folderId = id.safeParse(formData.get("id"));
   if (!folderId.success) return fail("That folder couldn't be found.");
   const to = formData.get("to");
-  const repo = getRepository();
+  const repo = (await getRepository());
   let destination: string;
   try {
     if (to === "new-theme") {
@@ -156,7 +156,7 @@ export async function moveDocTo(_prev: FormState, formData: FormData): Promise<F
   const target = parseRef(formData.get("to"));
   if (!docId.success) return fail("That file couldn't be found.");
   if (!target || target.kind === "doc") return fail("Choose where the file should go.");
-  const repo = getRepository();
+  const repo = (await getRepository());
   try {
     if (target.kind === "theme") {
       await repo.moveDoc(docId.data, { themeId: target.id, folderId: null });
@@ -181,7 +181,7 @@ export async function connect(_prev: FormState, formData: FormData): Promise<For
   if (!b) return fail("Choose something to connect to.");
   if (a.kind === b.kind && a.id === b.id) return fail("Choose something other than this.");
   try {
-    await getRepository().createConnection(a, b);
+    await (await getRepository()).createConnection(a, b);
   } catch {
     return fail("The connection couldn't be made. Try again.");
   }
@@ -193,7 +193,7 @@ export async function disconnect(formData: FormData): Promise<void> {
   await requireOwner();
   const connectionId = id.safeParse(formData.get("id"));
   if (!connectionId.success) return;
-  await getRepository().deleteConnection(connectionId.data);
+  await (await getRepository()).deleteConnection(connectionId.data);
   revalidatePath("/", "layout");
 }
 
@@ -215,7 +215,7 @@ export async function createDoc(_prev: FormState, formData: FormData): Promise<F
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   let docId: string;
   try {
-    docId = (await getRepository().createDoc(parsed.data)).id;
+    docId = (await (await getRepository()).createDoc(parsed.data)).id;
   } catch {
     return fail("The file couldn't be created. Try again.");
   }
@@ -245,7 +245,7 @@ export async function saveDoc(_prev: FormState, formData: FormData): Promise<For
   // Only what the editor makes is kept: no scripts, styles or outside pictures.
   patch.body = cleanDocHtml(patch.body);
   try {
-    await getRepository().updateDoc(docId, patch);
+    await (await getRepository()).updateDoc(docId, patch);
   } catch {
     return fail("Your changes couldn't be saved. Try again.");
   }
@@ -265,7 +265,7 @@ export async function uploadDocImage(docId: string, dataUrl: string): Promise<{ 
   }
   if (dataUrl.length > IMAGE_MAX) return { error: "That picture is too big. Try a smaller one." };
   try {
-    const { id: imageId } = await getRepository().saveDocImage(docId, dataUrl);
+    const { id: imageId } = await (await getRepository()).saveDocImage(docId, dataUrl);
     return { src: `/doc/${docId}/image/${imageId}` };
   } catch {
     return { error: "The picture couldn't be saved. Try again." };
@@ -275,7 +275,7 @@ export async function uploadDocImage(docId: string, dataUrl: string): Promise<{ 
 export async function deleteDoc(formData: FormData): Promise<void> {
   await requireOwner();
   const docId = id.parse(formData.get("id"));
-  const repo = getRepository();
+  const repo = (await getRepository());
   const doc = await repo.getDoc(docId);
   if (!doc) redirect("/map");
   await repo.deleteDoc(docId);
@@ -292,7 +292,7 @@ export async function deleteFolder(_prev: FormState, formData: FormData): Promis
   });
   if (!parsed.success) return fail("That folder couldn't be found.");
   try {
-    await getRepository().deleteFolder(parsed.data.id);
+    await (await getRepository()).deleteFolder(parsed.data.id);
   } catch (err) {
     return fail(err instanceof FolderNotEmptyError ? "Empty the folder first, then delete it." : "The folder couldn't be deleted.");
   }
@@ -312,7 +312,7 @@ export async function moveTheme(themeId: string, x: number, y: number): Promise<
   const parsed = positionSchema.safeParse({ themeId, x, y });
   if (!parsed.success) return { ok: false };
   try {
-    await getRepository().setThemePosition(parsed.data.themeId, Math.round(parsed.data.x), Math.round(parsed.data.y));
+    await (await getRepository()).setThemePosition(parsed.data.themeId, Math.round(parsed.data.x), Math.round(parsed.data.y));
   } catch {
     return { ok: false };
   }
@@ -344,7 +344,7 @@ export async function setPlanetLook(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const { themeId, surface, image } = parsed.data;
   try {
-    await getRepository().setThemeLook(themeId, {
+    await (await getRepository()).setThemeLook(themeId, {
       surface: surface === "auto" ? null : surface,
       image: image === "keep" ? undefined : image === "remove" ? null : image,
     });

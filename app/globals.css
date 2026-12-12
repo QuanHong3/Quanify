@@ -118,7 +118,9 @@ select {
 }
 
 textarea,
+input:not([type]),
 input[type="text"],
+input[type="email"],
 input[type="password"] {
   width: 100%;
   background: var(--void-sunk);
@@ -138,12 +140,16 @@ input::placeholder {
   color: var(--ink-3);
 }
 textarea:hover,
+input:not([type]):hover,
 input[type="text"]:hover,
+input[type="email"]:hover,
 input[type="password"]:hover {
   border-color: rgba(160, 196, 202, 0.5);
 }
 textarea:focus-visible,
+input:not([type]):focus-visible,
 input[type="text"]:focus-visible,
+input[type="email"]:focus-visible,
 input[type="password"]:focus-visible {
   outline: none;
   border-color: var(--star);

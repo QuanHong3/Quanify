@@ -34,12 +34,12 @@ export function TopBar({ current, visitor = false }: { current?: Section; visito
         </Link>
         {visitor ? (
           <Link href="/unlock" className="btn btn-quiet">
-            Unlock
+            Sign in
           </Link>
         ) : (
           <form action={lock}>
             <button type="submit" className="btn btn-quiet">
-              Lock
+              Sign out
             </button>
           </form>
         )}

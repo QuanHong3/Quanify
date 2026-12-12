@@ -1,5 +1,5 @@
 import { isOwner } from "@/lib/auth/owner";
-import { getRepository } from "@/lib/data";
+import { getRepository } from "@/lib/data/space";
 
 /**
  * A picture inside a file. The owner always sees it; a visitor only when the
@@ -7,7 +7,7 @@ import { getRepository } from "@/lib/data";
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ docId: string; imageId: string }> }) {
   const { docId, imageId } = await params;
-  const repo = getRepository();
+  const repo = (await getRepository());
   const image = await repo.getDocImage(imageId);
   if (!image || image.docId !== docId) return new Response("Not found", { status: 404 });
   if (!(await isOwner())) {

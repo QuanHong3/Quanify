@@ -31,6 +31,10 @@ import {
   type PlacePatch,
   type Repository,
   type SharedDoc,
+  type Account,
+  type AccountStore,
+  type NewAccount,
+  UsernameTakenError,
 } from "./repository";
 
 /** A theme as kept on disk: the picture lives with it but is only read on its own. */
@@ -63,7 +67,15 @@ interface Store {
   connections: Connection[];
 }
 
-const EMPTY: Store = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [], connections: [] };
+/** An account as kept on disk. */
+type StoredAccount = Account & { passwordHash: string | null };
+
+/** The whole file: every account's rows, each stamped with ownerId. */
+type FullStore = { [K in keyof Store]: (Store[K][number] & { ownerId?: string })[] } & { accounts: StoredAccount[] };
+
+const SPACE_KEYS = ["themes", "folders", "docs", "notes", "annotations", "days", "connections"] as const;
+
+const EMPTY: FullStore = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [], connections: [], accounts: [] };
 
 /** Read the file, waiting out the brief Windows lock while it is being replaced. */
 async function readRetrying(file: string): Promise<string> {
@@ -86,32 +98,51 @@ function unlink(store: Store, gone: (ref: NodeRef) => boolean) {
 const blankDay = (day: DayKey): Day => ({ day, direction: null, reflection: null, updatedAt: null });
 
 /**
- * Development store: one JSON file on disk. Used when Supabase is not
- * configured. Not suitable for serverless hosting, where the disk is not kept.
+ * The JSON file itself, shared by every account's view of it. One per path, so
+ * all views share one write queue.
  */
-export class FileRepository implements Repository {
+class FileStore {
+  private static readonly open = new Map<string, FileStore>();
+  static at(file: string): FileStore {
+    let store = FileStore.open.get(file);
+    if (!store) FileStore.open.set(file, (store = new FileStore(file)));
+    return store;
+  }
+
   private queue: Promise<unknown> = Promise.resolve();
+  private constructor(readonly file: string) {}
 
-  constructor(private readonly file: string = path.join(process.cwd(), ".data", "quanify.json")) {}
-
-  private async read(): Promise<Store> {
+  async read(): Promise<FullStore> {
+    let store: FullStore;
     try {
-      const raw = JSON.parse(await readRetrying(this.file)) as Partial<Store> & { fields?: StoredTheme[] };
-      const store: Store = { ...structuredClone(EMPTY), ...raw };
+      const raw = JSON.parse(await readRetrying(this.file)) as Partial<FullStore> & { fields?: StoredTheme[] };
+      store = { ...structuredClone(EMPTY), ...raw };
       // Early development data used "fields" for themes.
       if (raw.fields && !raw.themes) store.themes = raw.fields;
       store.notes = store.notes.map((n) => ({ ...n, themeId: n.themeId ?? (n as unknown as { fieldId: string }).fieldId }));
       store.days = store.days.map((d) => ({ ...blankDay(d.day), ...d }));
       // Folders saved before descriptions existed.
       store.folders = store.folders.map((f) => ({ ...f, description: f.description ?? null }));
-      return store;
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === "ENOENT") return structuredClone(EMPTY);
-      throw err;
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+      store = structuredClone(EMPTY);
     }
+    // Rows saved before accounts existed belong to the original (showcase) space.
+    const legacy = SPACE_KEYS.some((k) => store[k].some((r) => !r.ownerId));
+    if (legacy) {
+      let showcase = store.accounts.find((a) => a.isShowcase);
+      if (!showcase) {
+        showcase = { id: randomUUID(), username: null, email: null, passwordHash: null, isShowcase: true, createdAt: new Date().toISOString() };
+        store.accounts.push(showcase);
+      }
+      for (const k of SPACE_KEYS) for (const r of store[k]) r.ownerId ??= showcase.id;
+      // Save it, so the showcase keeps one id from now on.
+      await this.write(store);
+    }
+    return store;
   }
 
-  private async write(store: Store): Promise<void> {
+  private async write(store: FullStore): Promise<void> {
     await fs.mkdir(path.dirname(this.file), { recursive: true });
     // A unique temp name, so two writes never share one file.
     const tmp = `${this.file}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
@@ -135,7 +166,7 @@ export class FileRepository implements Repository {
   }
 
   /** Serialise read-modify-write cycles within this process. */
-  private mutate<T>(fn: (store: Store) => T): Promise<T> {
+  mutate<T>(fn: (store: FullStore) => T): Promise<T> {
     const run = this.queue.then(async () => {
       const store = await this.read();
       const result = fn(store);
@@ -144,6 +175,107 @@ export class FileRepository implements Repository {
     });
     this.queue = run.catch(() => undefined);
     return run;
+  }
+}
+
+/** One account's rows out of the whole file. Rows are shared objects, so edits to them carry over. */
+function viewOf(full: FullStore, owner: string): Store {
+  const view = {} as Store;
+  for (const k of SPACE_KEYS) (view as unknown as Record<string, unknown>)[k] = full[k].filter((r) => r.ownerId === owner);
+  return view;
+}
+
+/** Put an account's (possibly changed) rows back into the whole file. */
+function mergeBack(full: FullStore, view: Store, owner: string) {
+  for (const k of SPACE_KEYS) {
+    const mine = (view[k] as (Store[typeof k][number] & { ownerId?: string })[]).map((r) => {
+      r.ownerId = owner;
+      return r;
+    });
+    (full as Record<string, unknown>)[k] = [...full[k].filter((r) => r.ownerId !== owner), ...mine];
+  }
+}
+
+const publicAccount = (a: StoredAccount): Account => ({
+  id: a.id,
+  username: a.username,
+  email: a.email,
+  isShowcase: a.isShowcase,
+  createdAt: a.createdAt,
+});
+
+/** Accounts kept in the development file. */
+export class FileAccounts implements AccountStore {
+  private readonly store: FileStore;
+
+  constructor(file: string = path.join(process.cwd(), ".data", "quanify.json")) {
+    this.store = FileStore.at(file);
+  }
+
+  async getAccount(id: string): Promise<Account | null> {
+    const a = (await this.store.read()).accounts.find((a) => a.id === id);
+    return a ? publicAccount(a) : null;
+  }
+
+  async findByUsername(username: string): Promise<(Account & { passwordHash: string }) | null> {
+    const lower = username.toLowerCase();
+    const a = (await this.store.read()).accounts.find((a) => a.username?.toLowerCase() === lower);
+    return a && a.passwordHash ? { ...publicAccount(a), passwordHash: a.passwordHash } : null;
+  }
+
+  createAccount(input: NewAccount): Promise<Account> {
+    return this.store.mutate((store) => {
+      const lower = input.username.toLowerCase();
+      if (store.accounts.some((a) => a.username?.toLowerCase() === lower)) throw new UsernameTakenError();
+      const account: StoredAccount = { id: randomUUID(), ...input, isShowcase: false, createdAt: new Date().toISOString() };
+      store.accounts.push(account);
+      return publicAccount(account);
+    });
+  }
+
+  async showcase(): Promise<Account | null> {
+    const a = (await this.store.read()).accounts.find((a) => a.isShowcase);
+    return a ? publicAccount(a) : null;
+  }
+
+  claimShowcase(input: NewAccount): Promise<Account | null> {
+    return this.store.mutate((store) => {
+      const showcase = store.accounts.find((a) => a.isShowcase && !a.username);
+      if (!showcase) return null;
+      const lower = input.username.toLowerCase();
+      if (store.accounts.some((a) => a.username?.toLowerCase() === lower)) throw new UsernameTakenError();
+      Object.assign(showcase, input);
+      return publicAccount(showcase);
+    });
+  }
+}
+
+/**
+ * Development store: one JSON file on disk. Used when Supabase is not
+ * configured. Not suitable for serverless hosting, where the disk is not kept.
+ * Each instance sees one account's space.
+ */
+export class FileRepository implements Repository {
+  private readonly backend: FileStore;
+
+  constructor(
+    private readonly file: string = path.join(process.cwd(), ".data", "quanify.json"),
+    private readonly owner: string = "local",
+  ) {
+    this.backend = FileStore.at(file);
+  }
+
+  private async read(): Promise<Store> {
+    return viewOf(await this.backend.read(), this.owner);
+  }
+
+  private mutate<T>(fn: (store: Store) => T): Promise<T> {
+    return this.backend.mutate((full) => {
+      const view = viewOf(full, this.owner);
+      const result = fn(view);
+      mergeBack(full, view, this.owner);
+      return result;
+    });
   }
 
   private static findOrCreateTheme(store: Store, name: string): StoredTheme {
@@ -171,11 +303,16 @@ export class FileRepository implements Repository {
     return this.mutate((store) => publicTheme(FileRepository.findOrCreateTheme(store, name)));
   }
 
-  selfTheme(): Promise<Theme> {
+  async findSelfTheme(): Promise<Theme | null> {
+    const self = (await this.read()).themes.find((t) => t.isSelf);
+    return self ? publicTheme(self) : null;
+  }
+
+  selfTheme(name: string = SELF_NAME): Promise<Theme> {
     return this.mutate((store) => {
       let self = store.themes.find((t) => t.isSelf);
       if (!self) {
-        self = { id: randomUUID(), name: SELF_NAME, colorIndex: -1, isSelf: true, createdAt: new Date().toISOString() };
+        self = { id: randomUUID(), name, colorIndex: -1, isSelf: true, createdAt: new Date().toISOString() };
         store.themes.push(self);
       }
       return publicTheme(self);
@@ -384,7 +521,9 @@ export class FileRepository implements Repository {
   async getDocImage(id: string): Promise<{ docId: string; dataUrl: string } | null> {
     if (!/^[\w-]{1,64}$/.test(id)) return null;
     try {
-      return JSON.parse(await readRetrying(this.imageFile(id))) as { docId: string; dataUrl: string };
+      const image = JSON.parse(await readRetrying(this.imageFile(id))) as { docId: string; dataUrl: string };
+      // Only pictures of this account's own files.
+      return (await this.read()).docs.some((d) => d.id === image.docId) ? image : null;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
       throw err;
