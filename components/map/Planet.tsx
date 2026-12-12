@@ -1,4 +1,5 @@
 import { SURFACES, type Surface } from "@/lib/domain/types";
+import { BakedLayer } from "./BakedLayer";
 
 /**
  * Planets drawn in SVG: an original surface for every theme, generated from
@@ -52,6 +53,32 @@ function noiseFor(surface: Surface, r: number) {
   }
 }
 
+/** A planet's noise surface as a filter element, for BakedLayer. */
+function surfaceFilter(n: ReturnType<typeof noiseFor>, seed: number, r: number): string {
+  return (
+    `<filter id="f" filterUnits="userSpaceOnUse" x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}">` +
+    `<feTurbulence type="${n.type}" baseFrequency="${n.freq}" numOctaves="${n.octaves}" seed="${seed}" result="noise"/>` +
+    `<feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${n.dark[0]} 0 0 0 ${n.dark[1]}" result="dark"/>` +
+    `<feColorMatrix in="noise" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 ${n.light[0]} 0 0 ${n.light[1]}" result="light"/>` +
+    `<feMerge result="surface"><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge>` +
+    `<feComposite in="surface" in2="SourceAlpha" operator="in"/></filter>`
+  );
+}
+
+const meWater = (r: number) =>
+  `<filter id="f" filterUnits="userSpaceOnUse" x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}">` +
+  `<feTurbulence type="fractalNoise" baseFrequency="${(2.4 / r).toFixed(4)}" numOctaves="4" seed="7" result="noise"/>` +
+  `<feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.86  0 0 0 0 0.95  2.4 0 0 0 -1.05" result="shallows"/>` +
+  `<feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.02  0 0 0 0 0.1  0 0 0 0 0.22  0 0 -2.4 0 1.0" result="deeps"/>` +
+  `<feMerge result="water"><feMergeNode in="deeps"/><feMergeNode in="shallows"/></feMerge>` +
+  `<feComposite in="water" in2="SourceAlpha" operator="in"/></filter>`;
+
+const meCloud = (r: number) =>
+  `<filter id="f" filterUnits="userSpaceOnUse" x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}">` +
+  `<feTurbulence type="fractalNoise" baseFrequency="${(1.2 / r).toFixed(4)} ${(2.8 / r).toFixed(4)}" numOctaves="4" seed="31" result="noise"/>` +
+  `<feColorMatrix in="noise" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 3.2 0 0 -1.62" result="cloud"/>` +
+  `<feComposite in="cloud" in2="SourceAlpha" operator="in"/></filter>`;
+
 /** The pattern a planet shows when the owner hasn't picked one. */
 export function autoSurface(id: string): Surface {
   return SURFACES[seedOf(id) % SURFACES.length];
@@ -102,26 +129,6 @@ export function Planet({
   return (
     <g aria-hidden="true">
       <defs>
-        <filter id={`tex-${key}`} filterUnits="userSpaceOnUse" x={-r} y={-r} width={r * 2} height={r * 2}>
-          <feTurbulence type={n.type as "fractalNoise" | "turbulence"} baseFrequency={n.freq} numOctaves={n.octaves} seed={seed} result="noise" />
-          <feColorMatrix
-            in="noise"
-            type="matrix"
-            values={`0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${n.dark[0]} 0 0 0 ${n.dark[1]}`}
-            result="dark"
-          />
-          <feColorMatrix
-            in="noise"
-            type="matrix"
-            values={`0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 ${n.light[0]} 0 0 ${n.light[1]}`}
-            result="light"
-          />
-          <feMerge result="surface">
-            <feMergeNode in="dark" />
-            <feMergeNode in="light" />
-          </feMerge>
-          <feComposite in="surface" in2="SourceAlpha" operator="in" />
-        </filter>
         {image && (
           <clipPath id={`disc-${key}`} clipPathUnits="userSpaceOnUse">
             <circle r={r} />
@@ -148,7 +155,7 @@ export function Planet({
           clipPath={`url(#disc-${key})`}
         />
       ) : (
-        <circle r={r} fill="#000" filter={`url(#tex-${key})`} opacity="0.75" />
+        <BakedLayer cacheKey={`tex-${seed}-${r.toFixed(2)}-${surface}`} filter={surfaceFilter(n, seed, r)} r={r} opacity={0.75} />
       )}
       <circle r={r} fill="url(#planet-shade)" opacity={image ? 0.8 : 1} />
       <circle r={r} fill="none" stroke="rgba(228,235,235,0.2)" strokeWidth="1" />
@@ -176,37 +183,12 @@ export function MePlanet({ r, className, cloudsClassName }: { r: number; classNa
           <stop offset="0.86" stopColor="#7cc8ee" stopOpacity="0.32" />
           <stop offset="1" stopColor="#7cc8ee" stopOpacity="0" />
         </radialGradient>
-        <filter id="me-water" filterUnits="userSpaceOnUse" x={-r} y={-r} width={r * 2} height={r * 2}>
-          <feTurbulence type="fractalNoise" baseFrequency={(2.4 / r).toFixed(4)} numOctaves={4} seed={7} result="noise" />
-          <feColorMatrix
-            in="noise"
-            type="matrix"
-            values="0 0 0 0 0.62  0 0 0 0 0.86  0 0 0 0 0.95  2.4 0 0 0 -1.05"
-            result="shallows"
-          />
-          <feColorMatrix
-            in="noise"
-            type="matrix"
-            values="0 0 0 0 0.02  0 0 0 0 0.1  0 0 0 0 0.22  0 0 -2.4 0 1.0"
-            result="deeps"
-          />
-          <feMerge result="water">
-            <feMergeNode in="deeps" />
-            <feMergeNode in="shallows" />
-          </feMerge>
-          <feComposite in="water" in2="SourceAlpha" operator="in" />
-        </filter>
-        <filter id="me-cloud" filterUnits="userSpaceOnUse" x={-r} y={-r} width={r * 2} height={r * 2}>
-          <feTurbulence type="fractalNoise" baseFrequency={`${(1.2 / r).toFixed(4)} ${(2.8 / r).toFixed(4)}`} numOctaves={4} seed={31} result="noise" />
-          <feColorMatrix in="noise" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 3.2 0 0 -1.62" result="cloud" />
-          <feComposite in="cloud" in2="SourceAlpha" operator="in" />
-        </filter>
       </defs>
       <circle r={r * 1.18} fill="url(#me-air)" />
       <circle r={r} fill="url(#me-ocean)" />
-      <circle r={r} fill="#000" filter="url(#me-water)" opacity="0.7" />
+      <BakedLayer cacheKey={`me-water-${r}`} filter={meWater(r)} r={r} opacity={0.7} />
       <g className={cloudsClassName}>
-        <circle r={r} fill="#000" filter="url(#me-cloud)" opacity="0.85" />
+        <BakedLayer cacheKey={`me-cloud-${r}`} filter={meCloud(r)} r={r} opacity={0.85} />
       </g>
       <circle r={r} fill="url(#planet-shade)" />
       <circle r={r} fill="none" stroke="rgba(140,210,240,0.45)" strokeWidth="1.5" />
