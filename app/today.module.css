@@ -73,93 +73,12 @@
   max-width: 720px;
 }
 
-.reflection {
-  margin: 0 0 var(--s-3);
-  white-space: pre-wrap;
-  color: var(--ink-2);
-  max-width: 68ch;
-}
-
-.reflectionLabel {
-  display: block;
-  font-size: var(--fs-caps);
-  color: var(--ink-3);
-  letter-spacing: 0.08em;
-}
-
 .past {
   border-top: 1px solid var(--line);
   padding-top: var(--s-6);
   scroll-margin-top: var(--s-5);
 }
 
-.days {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-}
-
-.day {
-  border-top: 1px solid var(--line);
-}
-
-.day:last-child {
-  border-bottom: 1px solid var(--line);
-}
-
-.daySummary {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    "name hues"
-    "dir dir";
-  gap: var(--s-1) var(--s-3);
-  align-items: center;
-  padding: var(--s-4) 0;
-  cursor: pointer;
-  list-style: none;
-}
-
-.daySummary::-webkit-details-marker {
-  display: none;
-}
-
-.daySummary:hover .dayDirection {
-  color: var(--ink);
-}
-
-.dayName {
-  grid-area: name;
-  font-size: var(--fs-caps);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-
-.dayDirection {
-  grid-area: dir;
-  color: var(--ink-2);
-  transition: color 160ms var(--ease-out);
-}
-
-.dayHues {
-  grid-area: hues;
-  justify-self: end;
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 3px;
-}
-
-.day details[open] > .daySummary .dayDirection {
-  color: var(--ink);
-}
-
-.day details > ul,
-.day details > p {
-  padding-bottom: var(--s-4);
-}
 
 @media (min-width: 900px) {
   .main {
@@ -185,9 +104,8 @@
     position: sticky;
     top: var(--s-5);
   }
+}
 
-  .daySummary {
-    grid-template-columns: 9rem 1fr auto;
-    grid-template-areas: "name dir hues";
-  }
+.more {
+  margin: var(--s-4) 0 0;
 }
