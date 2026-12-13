@@ -109,3 +109,17 @@
 .more {
   margin: var(--s-4) 0 0;
 }
+
+.journal {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+  max-width: 720px;
+}
+
+.journalQuestion {
+  margin: 0;
+  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.75rem);
+  font-weight: 300;
+  line-height: 1.25;
+}

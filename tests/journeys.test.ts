@@ -48,6 +48,19 @@ describe("journeys", () => {
     expect(await mine.listJourneys()).toEqual([]);
   });
 
+  it("keeps lessons per journey and lets go of a removed step's link", async () => {
+    const repo = new FileRepository(freshFile(), "me");
+    const j = await repo.createJourney("Write a book");
+    const s = await repo.addStep(j.id, null, "Finish a draft");
+    await repo.addJourneyNote(j.id, null, "Mornings work best.");
+    await repo.addJourneyNote(j.id, s.id, "Drafts can be bad.");
+    expect((await repo.listJourneyNotes(j.id)).map((n) => n.body)).toEqual(["Drafts can be bad.", "Mornings work best."]);
+    await repo.deleteStep(s.id);
+    expect((await repo.listJourneyNotes(j.id)).every((n) => n.stepId === null)).toBe(true);
+    await repo.deleteJourney(j.id);
+    expect(await repo.listJourneyNotes(j.id)).toEqual([]);
+  });
+
   it("lays out branches under the star they lead to", () => {
     const at = "2026-01-01T00:00:00Z";
     const step = (id: string, leadsTo: string | null) => ({ id, journeyId: "j", leadsTo, title: id, doneAt: null, createdAt: at });

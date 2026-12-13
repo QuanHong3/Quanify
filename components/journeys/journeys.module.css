@@ -5,18 +5,193 @@
   gap: var(--s-6);
 }
 
+.layout {
+  display: grid;
+  gap: var(--s-7);
+}
+
+@media (min-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+  .lessons {
+    position: sticky;
+    top: var(--s-5);
+    max-height: calc(100dvh - var(--s-7));
+    overflow-y: auto;
+  }
+}
+
+.main {
+  display: grid;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
 .sky {
   overflow-x: auto;
-  display: grid;
-  justify-content: center;
   border-block: 1px solid var(--line);
-  padding-block: var(--s-3);
   -webkit-overflow-scrolling: touch;
+}
+
+.canvas {
+  position: relative;
+  margin-inline: auto;
 }
 
 .sky svg {
   display: block;
   max-width: none;
+}
+
+.plus {
+  cursor: pointer;
+  outline: none;
+}
+
+.plus circle {
+  fill: var(--void);
+  stroke: var(--line-strong);
+  transition: stroke 160ms var(--ease-out);
+}
+
+.plus path {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.plus:hover circle,
+.plus:focus-visible circle {
+  stroke: var(--star);
+}
+
+.popover {
+  position: absolute;
+  width: 292px;
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  background: var(--void-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  z-index: 2;
+}
+
+.popQuestion {
+  font-size: 1.05rem;
+  font-weight: 300;
+  line-height: 1.3;
+}
+
+.popAbout {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.popActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
+.leadsTo {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ink-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.lessons {
+  display: grid;
+  gap: var(--s-4);
+  align-content: start;
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 1000px) {
+  .lessons {
+    padding: 0 0 0 var(--s-5);
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+
+.lessonQuestion {
+  font-size: 1.1rem;
+  font-weight: 300;
+  line-height: 1.3;
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.checkRow input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+
+.lessonList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.lesson {
+  display: grid;
+  gap: var(--s-1);
+  padding-block: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.lessonMeta {
+  margin: 0;
+  font-size: var(--fs-caps);
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.lessonBody {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+
+.textButton {
+  all: unset;
+  justify-self: start;
+  font-size: var(--fs-caps);
+  color: var(--ink-3);
+  cursor: pointer;
+  padding-block: var(--s-1);
+}
+
+.textButton:hover,
+.textButton:focus-visible {
+  color: var(--ink);
+}
+
+.line,
+.lineLit {
+  fill: none;
 }
 
 .line {
@@ -70,7 +245,7 @@
 
 .label {
   fill: var(--ink-2);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .starButton[aria-pressed="true"] .label {

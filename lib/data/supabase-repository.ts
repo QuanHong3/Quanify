@@ -8,6 +8,7 @@ import type {
   Connection,
   Journey,
   JourneyStep,
+  JourneyNote,
   Day,
   DayKey,
   Doc,
@@ -156,6 +157,15 @@ const toStep = (r: StepRow): JourneyStep => ({
   leadsTo: r.leads_to,
   title: r.title,
   doneAt: r.done_at,
+  createdAt: r.created_at,
+});
+
+type JourneyNoteRow = { id: string; journey_id: string; step_id: string | null; body: string; created_at: string };
+const toJourneyNote = (r: JourneyNoteRow): JourneyNote => ({
+  id: r.id,
+  journeyId: r.journey_id,
+  stepId: r.step_id,
+  body: r.body,
   createdAt: r.created_at,
 });
 
@@ -582,6 +592,31 @@ export class SupabaseRepository implements Repository {
     if (!row) return;
     must(await this.db.from("journey_steps").update({ leads_to: row.leads_to }).eq("leads_to", id));
     must(await this.db.from("journey_steps").delete().eq("id", id));
+  }
+
+  async listJourneyNotes(journeyId: string): Promise<JourneyNote[]> {
+    return must<JourneyNoteRow[]>(
+      await this.db.from("journey_notes").select("*").eq("journey_id", journeyId).order("created_at", { ascending: false }),
+    ).map(toJourneyNote);
+  }
+
+  async addJourneyNote(journeyId: string, stepId: string | null, body: string): Promise<JourneyNote> {
+    if (!(await this.getJourney(journeyId))) throw new NotFoundError("Journey");
+    if (stepId) {
+      const step = must<StepRow | null>(
+        await this.db.from("journey_steps").select("*").eq("id", stepId).eq("journey_id", journeyId).maybeSingle(),
+      );
+      if (!step) throw new NotFoundError("Step");
+    }
+    return toJourneyNote(
+      must<JourneyNoteRow>(
+        await this.db.from("journey_notes").insert({ journey_id: journeyId, step_id: stepId, body }).select().single(),
+      ),
+    );
+  }
+
+  async deleteJourneyNote(id: string): Promise<void> {
+    must(await this.db.from("journey_notes").delete().eq("id", id));
   }
 
   // Today

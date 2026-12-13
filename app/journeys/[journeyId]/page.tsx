@@ -17,7 +17,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ journe
   const repo = await getRepository();
   const journey = /^[0-9a-f-]{36}$/i.test(journeyId) ? await repo.getJourney(journeyId) : null;
   if (!journey) notFound();
-  const steps = await repo.listSteps(journey.id);
+  const [steps, notes] = await Promise.all([repo.listSteps(journey.id), repo.listJourneyNotes(journey.id)]);
   return (
     <>
       <TopBar current="journeys" />
@@ -26,7 +26,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ journe
           <Link href="/journeys">All journeys</Link>
         </p>
         <h1 className={styles.goal}>{journey.title}</h1>
-        <JourneyView journey={journey} steps={steps} />
+        <JourneyView journey={journey} steps={steps} notes={notes} />
         <JourneySettings journey={journey} />
       </main>
     </>

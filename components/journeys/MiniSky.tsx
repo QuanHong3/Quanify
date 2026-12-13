@@ -5,7 +5,7 @@ import styles from "./journeys.module.css";
 
 /** A small, still picture of a journey's constellation, for the list of journeys. */
 export function MiniSky({ steps }: { steps: JourneyStep[] }) {
-  const sky = skyOf(steps, 40, 36, 20);
+  const sky = skyOf(steps, 44, 30, 18);
   const done = new Map(steps.map((s) => [s.id, s.doneAt !== null]));
   return (
     <svg className={styles.mini} viewBox={`0 0 ${sky.width} ${sky.height}`} aria-hidden="true">
