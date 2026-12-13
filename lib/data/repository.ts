@@ -3,6 +3,7 @@ import type {
   Connection,
   Journey,
   JourneyStep,
+  JourneyNote,
   Day,
   DayKey,
   Doc,
@@ -128,6 +129,10 @@ export interface Repository {
   updateStep(id: string, patch: { title?: string; done?: boolean }): Promise<void>;
   /** Removes one step; the steps that led to it now lead where it led. */
   deleteStep(id: string): Promise<void>;
+  /** Lessons noted along one journey, newest first. */
+  listJourneyNotes(journeyId: string): Promise<JourneyNote[]>;
+  addJourneyNote(journeyId: string, stepId: string | null, body: string): Promise<JourneyNote>;
+  deleteJourneyNote(id: string): Promise<void>;
 
   // Today
   getDay(day: DayKey): Promise<Day>;

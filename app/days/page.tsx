@@ -4,10 +4,13 @@ import { TopBar } from "@/components/TopBar";
 import { PastDays } from "@/components/PastDays";
 import { getRepository } from "@/lib/data/space";
 import { addDays, todayKey } from "@/lib/domain/day";
-import type { DayKey } from "@/lib/domain/types";
+import type { Day, DayKey } from "@/lib/domain/types";
+import { journalPages, journalTitle } from "@/lib/journal/journal";
 import styles from "./days.module.css";
 
 export const dynamic = "force-dynamic";
+
+const blankDay = (day: DayKey): Day => ({ day, direction: null, reflection: null, updatedAt: null });
 
 /** How far back the archive reaches; years of daily use fit. */
 const MAX_DAYS = 2000;
@@ -24,7 +27,21 @@ export default async function DaysPage({ searchParams }: { searchParams: Promise
   const repo = await getRepository();
   if (!(await repo.findSelfTheme())) redirect("/map");
   const today = todayKey();
-  const all = await repo.listRecentDays(today, MAX_DAYS);
+  const [listed, journals] = await Promise.all([repo.listRecentDays(today, MAX_DAYS), journalPages(repo)]);
+  // A day with only a journal page still belongs in the archive.
+  const known = new Set(listed.map((d) => d.day));
+  const journalDays: Day[] = [];
+  for (let back = 1; back <= MAX_DAYS && journalDays.length < journals.size; back++) {
+    const key = addDays(today, -back);
+    if (!known.has(key) && journals.has(journalTitle(key))) journalDays.push(blankDay(key));
+  }
+  const all = [...listed, ...journalDays].sort((a, b) => b.day.localeCompare(a.day));
+  const journalByDay = Object.fromEntries(
+    all.flatMap((d) => {
+      const page = journals.get(journalTitle(d.day));
+      return page ? [[d.day, page.id]] : [];
+    }),
+  );
 
   // Months that hold at least one day, newest first.
   const months = [...new Set(all.map((d) => d.day.slice(0, 7)))];
@@ -78,7 +95,7 @@ export default async function DaysPage({ searchParams }: { searchParams: Promise
             <h2 id="month-heading" className={styles.h2}>
               {monthName(month)}
             </h2>
-            <PastDays days={days} notes={notes} openFirst={days[0]?.day === yesterday} />
+            <PastDays days={days} notes={notes} journals={journalByDay} openFirst={days[0]?.day === yesterday} />
           </section>
         )}
       </main>

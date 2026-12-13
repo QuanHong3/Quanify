@@ -7,6 +7,9 @@ import { CaptureForm } from "@/components/CaptureForm";
 import { NoteItem } from "@/components/NoteItem";
 import { PastDays, noteProps } from "@/components/PastDays";
 import Link from "next/link";
+import { journalPages, journalTitle } from "@/lib/journal/journal";
+import { openJournal } from "@/lib/journal/actions";
+import { wordCount } from "@/lib/domain/words";
 import { getRepository } from "@/lib/data/space";
 import { addDays, todayKey } from "@/lib/domain/day";
 import { longDate, shortDate, weekday } from "@/lib/domain/format";
@@ -28,12 +31,20 @@ export default async function TodayPage() {
   // A new account names its centre planet first.
   if (!found) redirect("/map");
   const self = found;
-  const [day, all, todayNotes, recentDays] = await Promise.all([
+  const [day, all, todayNotes, recentDays, journals] = await Promise.all([
     repo.getDay(today),
     repo.listThemes(),
     repo.listNotes({ from: today, to: today }),
     repo.listRecentDays(today, LOOK_BACK_DAYS),
+    journalPages(repo),
   ]);
+  const todayJournal = journals.get(journalTitle(today));
+  const journalByDay = Object.fromEntries(
+    recentDays.flatMap((d) => {
+      const page = journals.get(journalTitle(d.day));
+      return page ? [[d.day, page.id]] : [];
+    }),
+  );
   // Quan (notes about yourself) first, then the other themes.
   const themes = [self, ...all.filter((t) => !t.isSelf)];
   const oldest = recentDays.at(-1)?.day;
@@ -94,6 +105,23 @@ export default async function TodayPage() {
           </section>
         </div>
 
+        <section className={styles.journal} aria-labelledby="journal-heading">
+          <h2 id="journal-heading" className={styles.journalQuestion}>
+            What&rsquo;s on your mind?
+          </h2>
+          <p className={styles.quiet}>
+            {todayJournal
+              ? `Today’s journal page has ${wordCount(todayJournal.body)} words so far.`
+              : "A whole page for today, to write as long and as loosely as you like."}
+          </p>
+          <form action={openJournal}>
+            <input type="hidden" name="day" value={today} />
+            <button type="submit" className="btn">
+              {todayJournal ? "Continue today’s journal" : "Open today’s journal"}
+            </button>
+          </form>
+        </section>
+
         <section className={styles.evening} aria-label="Evening reflection">
           <ReflectionForm reflection={day.reflection} />
         </section>
@@ -108,7 +136,7 @@ export default async function TodayPage() {
             </p>
           ) : (
             <>
-              <PastDays days={recentDays} notes={pastNotes} />
+              <PastDays days={recentDays} notes={pastNotes} journals={journalByDay} />
               <p className={styles.more}>
                 <Link href="/days" className="btn btn-quiet">
                   Every day so far

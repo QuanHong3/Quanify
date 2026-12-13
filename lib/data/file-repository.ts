@@ -9,6 +9,7 @@ import type {
   Connection,
   Journey,
   JourneyStep,
+  JourneyNote,
   Day,
   DayKey,
   Doc,
@@ -69,6 +70,7 @@ interface Store {
   connections: Connection[];
   journeys: Journey[];
   steps: JourneyStep[];
+  journeyNotes: JourneyNote[];
 }
 
 /** An account as kept on disk. */
@@ -77,9 +79,9 @@ type StoredAccount = Account & { passwordHash: string | null };
 /** The whole file: every account's rows, each stamped with ownerId. */
 type FullStore = { [K in keyof Store]: (Store[K][number] & { ownerId?: string })[] } & { accounts: StoredAccount[] };
 
-const SPACE_KEYS = ["themes", "folders", "docs", "notes", "annotations", "days", "connections", "journeys", "steps"] as const;
+const SPACE_KEYS = ["themes", "folders", "docs", "notes", "annotations", "days", "connections", "journeys", "steps", "journeyNotes"] as const;
 
-const EMPTY: FullStore = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [], connections: [], journeys: [], steps: [], accounts: [] };
+const EMPTY: FullStore = { themes: [], folders: [], docs: [], notes: [], annotations: [], days: [], connections: [], journeys: [], steps: [], journeyNotes: [], accounts: [] };
 
 /** Read the file, waiting out the brief Windows lock while it is being replaced. */
 async function readRetrying(file: string): Promise<string> {
@@ -655,6 +657,7 @@ export class FileRepository implements Repository {
     return this.mutate((store) => {
       store.journeys = store.journeys.filter((j) => j.id !== id);
       store.steps = store.steps.filter((st) => st.journeyId !== id);
+      store.journeyNotes = store.journeyNotes.filter((n) => n.journeyId !== id);
     });
   }
 
@@ -693,6 +696,31 @@ export class FileRepository implements Repository {
       if (!st) return;
       for (const before of store.steps) if (before.leadsTo === id) before.leadsTo = st.leadsTo;
       store.steps = store.steps.filter((x) => x.id !== id);
+      for (const n of store.journeyNotes) if (n.stepId === id) n.stepId = null;
+    });
+  }
+
+  async listJourneyNotes(journeyId: string): Promise<JourneyNote[]> {
+    const { journeyNotes } = await this.read();
+    return journeyNotes
+      .filter((n) => n.journeyId === journeyId)
+      .sort((x, y) => byTime(y.createdAt, x.createdAt))
+      .map((n) => ({ ...n }));
+  }
+
+  addJourneyNote(journeyId: string, stepId: string | null, body: string): Promise<JourneyNote> {
+    return this.mutate((store) => {
+      if (!store.journeys.some((j) => j.id === journeyId)) throw new NotFoundError("Journey");
+      if (stepId && !store.steps.some((st) => st.id === stepId && st.journeyId === journeyId)) throw new NotFoundError("Step");
+      const note: JourneyNote = { id: randomUUID(), journeyId, stepId, body, createdAt: new Date().toISOString() };
+      store.journeyNotes.push(note);
+      return { ...note };
+    });
+  }
+
+  deleteJourneyNote(id: string): Promise<void> {
+    return this.mutate((store) => {
+      store.journeyNotes = store.journeyNotes.filter((n) => n.id !== id);
     });
   }
 

@@ -121,3 +121,34 @@ export async function removeStep(journeyId: string, stepId: string): Promise<str
   refresh(journeyId);
   return null;
 }
+
+const noteBody = z.string().trim().min(1, "Write the lesson first.").max(4000, "Keep a note under 4,000 characters.");
+
+export async function addJourneyNote(_prev: FormState, form: FormData): Promise<FormState> {
+  if (!(await isOwner())) return notOwner();
+  const jid = id.safeParse(form.get("journeyId"));
+  const raw = String(form.get("stepId") ?? "");
+  const sid = raw ? id.safeParse(raw) : null;
+  const body = noteBody.safeParse(form.get("body") ?? "");
+  if (!jid.success || (sid && !sid.success)) return fail("That journey wasn't found.");
+  if (!body.success) return fail(body.error.issues[0].message);
+  try {
+    await (await getRepository()).addJourneyNote(jid.data, sid ? sid.data! : null, body.data);
+  } catch {
+    return fail("The note couldn't be kept. Try again.");
+  }
+  refresh(jid.data);
+  return done();
+}
+
+export async function deleteJourneyNote(journeyId: string, noteId: string): Promise<string | null> {
+  if (!(await isOwner())) return "Only the owner can change this.";
+  if (!id.safeParse(noteId).success || !id.safeParse(journeyId).success) return "That note wasn't found.";
+  try {
+    await (await getRepository()).deleteJourneyNote(noteId);
+  } catch {
+    return "The note couldn't be removed. Try again.";
+  }
+  refresh(journeyId);
+  return null;
+}

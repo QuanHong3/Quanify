@@ -144,3 +144,12 @@ export interface JourneyStep {
   doneAt: string | null;
   createdAt: string;
 }
+
+/** Something learned along a journey, optionally about one step. */
+export interface JourneyNote {
+  id: string;
+  journeyId: string;
+  stepId: string | null;
+  body: string;
+  createdAt: string;
+}

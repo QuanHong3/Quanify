@@ -1,6 +1,7 @@
 import { NoteItem } from "@/components/NoteItem";
 import { clockTime, shortDate, themeColor } from "@/lib/domain/format";
 import type { Day, NoteWithContext } from "@/lib/domain/types";
+import Link from "next/link";
 import styles from "./PastDays.module.css";
 
 export function noteProps(note: NoteWithContext) {
@@ -20,10 +21,13 @@ export function PastDays({
   days,
   notes,
   openFirst = true,
+  journals = {},
 }: {
   days: Day[];
   notes: NoteWithContext[];
   openFirst?: boolean;
+  /** Journal page ids by day, for days that have one. */
+  journals?: Record<string, string>;
 }) {
   return (
     <ol className={styles.days}>
@@ -34,7 +38,9 @@ export function PastDays({
             <details open={openFirst && i === 0}>
               <summary className={styles.daySummary}>
                 <span className={styles.dayName}>{shortDate(d.day)}</span>
-                <span className={styles.dayDirection}>{d.direction ? `“${d.direction}”` : "No direction written"}</span>
+                <span className={styles.dayDirection}>
+                  {d.direction ? `“${d.direction}”` : journals[d.day] ? "A journal page" : "No direction written"}
+                </span>
                 <span className={styles.dayHues} aria-label={`${dayNotes.length} notes`}>
                   {dayNotes.map((n) => (
                     <svg key={n.id} aria-hidden="true" viewBox="0 0 10 10" width="8" height="8">
@@ -47,6 +53,11 @@ export function PastDays({
                 <p className={styles.reflection}>
                   <span className={styles.reflectionLabel}>That evening</span>
                   {d.reflection}
+                </p>
+              )}
+              {journals[d.day] && (
+                <p className={styles.journalLink}>
+                  <Link href={`/doc/${journals[d.day]}`}>Read that day&rsquo;s journal</Link>
                 </p>
               )}
               {dayNotes.length === 0 ? (
