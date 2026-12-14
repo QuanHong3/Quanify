@@ -297,3 +297,29 @@
   font-size: var(--fs-small);
   color: var(--ink-3);
 }
+
+/* Journal pages: a date for a title, no file tools, a quiet bar for formatting */
+.journalTitle {
+  margin: var(--s-5) 0 0;
+  font-size: clamp(2rem, 1.5rem + 2.6vw, 3.2rem);
+  font-weight: 300;
+  line-height: 1.15;
+}
+
+.journalBar {
+  padding-top: 0;
+}
+
+.journalBar .format {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.editor .journalStatus {
+  margin: 0;
+  justify-self: end;
+}
+
+.journalEditor {
+  margin-top: 0;
+}

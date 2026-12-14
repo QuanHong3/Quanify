@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { isOwner } from "@/lib/auth/owner";
 import { wordCount } from "@/lib/domain/words";
@@ -11,7 +11,8 @@ import { Connections } from "@/components/map/Connections";
 import { allPlaces, loadLibrary } from "@/lib/library/everything";
 import { MoveDocForm, type Choice } from "@/components/map/PlaceForms";
 import { clockTime, shortDate, themeColor } from "@/lib/domain/format";
-import { dayKeyFor } from "@/lib/domain/day";
+import { dayKeyFor, todayKey } from "@/lib/domain/day";
+import { JOURNAL_FOLDER, journalDayOf } from "@/lib/journal/journal";
 import styles from "./doc.module.css";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +52,31 @@ export default async function DocPage({ params }: Params) {
     cur = cur.parentId ? byId.get(cur.parentId) : undefined;
   }
   const updated = new Date(doc.updatedAt);
+  const lastSaved = `${shortDate(dayKeyFor(updated))}, ${clockTime(doc.updatedAt)}`;
+
+  // A journal page reads as a day, not a file: no file tools, and it belongs to Days.
+  const inJournal =
+    theme.isSelf && path.length === 1 && path[0].name.toLowerCase() === JOURNAL_FOLDER.toLowerCase();
+  const journalDay = inJournal ? journalDayOf(doc.title) : null;
+  if (owner && journalDay) {
+    if (journalDay === todayKey()) redirect("/#journal");
+    return (
+      <>
+        <TopBar current="days" />
+        <main className={styles.main}>
+          <nav aria-label="Where this page lives" className={styles.trail}>
+            <ol>
+              <li>
+                <Link href={`/days?month=${journalDay.slice(0, 7)}`}>Days</Link>
+              </li>
+              <li aria-current="page">Journal</li>
+            </ol>
+          </nav>
+          <DocEditor key={doc.id} doc={doc} lastSaved={lastSaved} journal={{ day: journalDay, showTitle: true }} />
+        </main>
+      </>
+    );
+  }
 
   // Where the file can move: the top of any theme, or any folder except where it is now.
   const lib = await loadLibrary(repo);
@@ -87,7 +113,7 @@ export default async function DocPage({ params }: Params) {
           <DocEditor
             key={doc.id}
             doc={doc}
-            lastSaved={`${shortDate(dayKeyFor(updated))}, ${clockTime(doc.updatedAt)}`}
+            lastSaved={lastSaved}
           />
         ) : (
           <article className={styles.read} aria-labelledby="doc-title">
