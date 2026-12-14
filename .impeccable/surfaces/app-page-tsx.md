@@ -26,3 +26,7 @@ FIRST VIEWPORT: Top bar (wordmark, lock). Date as the large heading; the directi
 FORM: pinned by the owner. seed: none (pinned) — "I like the black space"; "the first picture of warframe is like the big concepts, then when you click into one concept, it expands and show the smaller segment inside".
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Revision 2026-12-14 (owner: "doesn't feel like a journaling place", goals unclear)
+
+Today is now one page for the day. Head: date, then "Heading toward" the owner's journeys with each one's next unticked step (links to the journey). Main column (max 720px): "Where will you move today?" as one line (kept on Enter/blur), the day's journal page (full editor, made on first save, stored as a Journal doc), then "What did today show you?" (kept on blur). Side column: "What did you learn?" capture (the one starlight action) and the orbit of what was kept today. Journal pages of past days open from Days with no file tools (no File/Lesson, sharing, move, connections, delete).

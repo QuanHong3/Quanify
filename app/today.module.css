@@ -7,16 +7,7 @@
   gap: var(--s-7);
 }
 
-.today {
-  display: grid;
-  gap: var(--s-5);
-  align-items: center;
-}
 
-.lead {
-  display: grid;
-  gap: var(--s-5);
-}
 
 .date {
   margin: 0;
@@ -37,10 +28,6 @@
   margin-inline: calc(var(--s-2) * -1);
 }
 
-.columns {
-  display: grid;
-  gap: var(--s-7);
-}
 
 .h2 {
   margin: 0 0 var(--s-4);
@@ -69,9 +56,6 @@
   border-block: 1px solid var(--line);
 }
 
-.evening {
-  max-width: 720px;
-}
 
 .past {
   border-top: 1px solid var(--line);
@@ -80,46 +64,129 @@
 }
 
 
+
+.more {
+  margin: var(--s-4) 0 0;
+}
+
+
+
+/* The head: the date, then where the days are heading */
+.head {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.toward {
+  display: grid;
+  gap: var(--s-2);
+  padding-top: var(--s-2);
+}
+
+.towardLead,
+.towardNone {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.goals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-1);
+}
+
+.goal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
+  min-height: 44px;
+  padding-block: var(--s-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.goalStar {
+  width: 14px;
+  height: 14px;
+  align-self: center;
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+  transition: stroke 160ms var(--ease-out);
+}
+
+.goalName {
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.35rem);
+  font-weight: 400;
+}
+
+.goalNext {
+  color: var(--ink-2);
+}
+
+.goal:hover .goalName {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+}
+
+.goal:hover .goalStar {
+  stroke: var(--ink);
+}
+
+/* The day's page: direction, the writing, then the evening question */
+.day {
+  display: grid;
+  gap: var(--s-7);
+}
+
+.page {
+  display: grid;
+  gap: var(--s-5);
+  min-width: 0;
+  scroll-margin-top: var(--s-5);
+}
+
+.sheet {
+  min-height: 46vh;
+  display: grid;
+  align-content: start;
+}
+
+.sheet :global(.prose) {
+  min-height: 38vh;
+}
+
+.evening {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-5);
+}
+
+.side {
+  display: grid;
+  gap: var(--s-6);
+  align-content: start;
+  min-width: 0;
+}
+
 @media (min-width: 900px) {
   .main {
     padding: var(--s-6) var(--s-6) var(--s-8);
+    gap: var(--s-7);
+  }
+
+  .day {
+    grid-template-columns: minmax(0, 720px) minmax(280px, 1fr);
     gap: var(--s-8);
-  }
-
-  .today {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--s-7);
-  }
-
-  .columns {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     align-items: start;
-    gap: var(--s-7);
   }
 
   .capture {
     margin-inline: 0;
     padding: var(--s-5);
     border: 1px solid var(--line);
-    position: sticky;
-    top: var(--s-5);
   }
-}
-
-.more {
-  margin: var(--s-4) 0 0;
-}
-
-.journal {
-  display: grid;
-  gap: var(--s-3);
-  justify-items: start;
-  max-width: 720px;
-}
-
-.journalQuestion {
-  margin: 0;
-  font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.75rem);
-  font-weight: 300;
-  line-height: 1.25;
 }

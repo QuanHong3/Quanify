@@ -74,3 +74,28 @@ describe("journeys", () => {
     expect(by[GOAL].depth).toBe(0);
   });
 });
+
+import { nextStep } from "@/lib/journeys/next";
+
+describe("next step on a journey", () => {
+  const step = (id: string, leadsTo: string | null, done = false, at = "2026-12-01T00:00:00Z") => ({
+    id,
+    journeyId: "j",
+    leadsTo,
+    title: id,
+    doneAt: done ? at : null,
+    createdAt: at,
+  });
+
+  it("starts where the way begins, furthest from the goal", () => {
+    const steps = [step("race", null), step("10k", "race"), step("shoes", "10k"), step("sleep", "race")];
+    expect(nextStep(steps)?.id).toBe("shoes");
+  });
+
+  it("moves on once earlier steps are ticked, and is empty when all are", () => {
+    const steps = [step("race", null), step("10k", "race"), step("shoes", "10k", true), step("sleep", "race", true)];
+    expect(nextStep(steps)?.id).toBe("10k");
+    expect(nextStep(steps.map((s) => ({ ...s, doneAt: "x" })))).toBeNull();
+    expect(nextStep([])).toBeNull();
+  });
+});
